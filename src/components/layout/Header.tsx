@@ -1,0 +1,94 @@
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { 
+  Search, 
+  User, 
+  Menu, 
+  Bell,
+  Film
+} from "lucide-react";
+
+interface HeaderProps {
+  currentPage: string;
+  onPageChange: (page: string) => void;
+  onAuthClick: () => void;
+}
+
+export const Header = ({ currentPage, onPageChange, onAuthClick }: HeaderProps) => {
+  const [searchQuery, setSearchQuery] = useState("");
+
+  const navItems = [
+    { id: "home", label: "HOME" },
+    { id: "discover", label: "DISCOVER" },
+    { id: "news", label: "NEWS" },
+    { id: "dashboard", label: "DASHBOARD" }
+  ];
+
+  return (
+    <header className="sticky top-0 z-50 bg-background/80 backdrop-blur-xl border-b border-border/50">
+      <div className="container mx-auto px-4 h-16 flex items-center justify-between">
+        {/* Logo */}
+        <div className="flex items-center space-x-3">
+          <div className="w-10 h-10 bg-gradient-accent rounded-lg flex items-center justify-center">
+            <Film className="w-6 h-6 text-background" />
+          </div>
+          <span className="text-xl font-bold gradient-text">CLEXITIX</span>
+        </div>
+
+        {/* Navigation */}
+        <nav className="hidden md:flex items-center space-x-8">
+          {navItems.map((item) => (
+            <button
+              key={item.id}
+              onClick={() => onPageChange(item.id)}
+              className={`text-sm font-medium transition-colors ${
+                currentPage === item.id
+                  ? "text-primary border-b-2 border-primary pb-4"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              {item.label}
+            </button>
+          ))}
+        </nav>
+
+        {/* Search Bar */}
+        <div className="hidden lg:flex items-center space-x-4">
+          <div className="relative w-64">
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
+            <Input
+              type="text"
+              placeholder="Search movies..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="pl-10 bg-secondary/50 border-border/50"
+            />
+          </div>
+        </div>
+
+        {/* User Actions */}
+        <div className="flex items-center space-x-4">
+          <Button variant="ghost" size="icon" className="relative">
+            <Bell className="w-5 h-5" />
+            <span className="absolute -top-1 -right-1 w-3 h-3 bg-primary rounded-full"></span>
+          </Button>
+          
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={onAuthClick}
+            className="w-8 h-8 rounded-full bg-gradient-accent"
+          >
+            <User className="w-4 h-4 text-background" />
+          </Button>
+
+          {/* Mobile Menu */}
+          <Button variant="ghost" size="icon" className="md:hidden">
+            <Menu className="w-5 h-5" />
+          </Button>
+        </div>
+      </div>
+    </header>
+  );
+};

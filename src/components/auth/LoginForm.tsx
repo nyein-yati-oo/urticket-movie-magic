@@ -5,7 +5,12 @@ import { Label } from "@/components/ui/label";
 import { Card } from "@/components/ui/card";
 import { EyeIcon, EyeOffIcon } from "lucide-react";
 
-export const LoginForm = () => {
+interface LoginFormProps {
+  onSwitchToRegister?: () => void;
+  onForgotPassword?: () => void;
+}
+
+export const LoginForm = ({ onSwitchToRegister, onForgotPassword }: LoginFormProps) => {
   const [showPassword, setShowPassword] = useState(false);
   const [email, setEmail] = useState("administrator@gmail.com");
   const [password, setPassword] = useState("••••••••");
@@ -22,9 +27,9 @@ export const LoginForm = () => {
             {/* Logo */}
             <div className="flex items-center justify-center space-x-2 mb-8">
               <div className="w-8 h-8 bg-gradient-accent rounded-lg flex items-center justify-center">
-                <span className="text-background font-bold text-lg">U</span>
+                <span className="text-background font-bold text-lg">C</span>
               </div>
-              <span className="text-2xl font-bold gradient-text">UR TICKET</span>
+              <span className="text-2xl font-bold gradient-text">CLEXITIX</span>
             </div>
 
             {/* Header */}
@@ -77,9 +82,12 @@ export const LoginForm = () => {
                   <input type="checkbox" className="w-4 h-4 rounded border-border bg-secondary" defaultChecked />
                   <span className="text-muted-foreground">Remember Password</span>
                 </label>
-                <a href="#" className="text-primary hover:text-primary/80 transition-colors">
+                <button 
+                  onClick={onForgotPassword}
+                  className="text-primary hover:text-primary/80 transition-colors"
+                >
                   Forget Password
-                </a>
+                </button>
               </div>
 
               <Button 
@@ -93,9 +101,12 @@ export const LoginForm = () => {
             {/* Sign Up Link */}
             <p className="text-muted-foreground text-sm">
               Don't have an account?{" "}
-              <a href="#" className="text-primary hover:text-primary/80 transition-colors">
+              <button 
+                onClick={onSwitchToRegister}
+                className="text-primary hover:text-primary/80 transition-colors underline"
+              >
                 Sign up now
-              </a>
+              </button>
             </p>
 
             {/* Divider */}
