@@ -8,9 +8,10 @@ import { EyeIcon, EyeOffIcon } from "lucide-react";
 interface LoginFormProps {
   onSwitchToRegister?: () => void;
   onForgotPassword?: () => void;
+  onLogin?: () => void;
 }
 
-export const LoginForm = ({ onSwitchToRegister, onForgotPassword }: LoginFormProps) => {
+export const LoginForm = ({ onSwitchToRegister, onForgotPassword, onLogin }: LoginFormProps) => {
   const [showPassword, setShowPassword] = useState(false);
   const [email, setEmail] = useState("administrator@gmail.com");
   const [password, setPassword] = useState("••••••••");
@@ -39,7 +40,7 @@ export const LoginForm = ({ onSwitchToRegister, onForgotPassword }: LoginFormPro
             </div>
 
             {/* Form */}
-            <form className="space-y-6">
+            <form className="space-y-6" onSubmit={(e) => { e.preventDefault(); onLogin?.(); }}>
               <div className="space-y-2 text-left">
                 <Label htmlFor="email" className="text-sm font-medium text-muted-foreground uppercase tracking-wider">
                   EMAIL <span className="text-destructive">*</span>

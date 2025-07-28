@@ -20,7 +20,7 @@ const Index = () => {
     if (authMode === "forgot") {
       return <ForgotPasswordForm onBack={() => setAuthMode("login")} />;
     }
-    return <LoginForm onSwitchToRegister={() => setAuthMode("register")} onForgotPassword={() => setAuthMode("forgot")} />;
+    return <LoginForm onSwitchToRegister={() => setAuthMode("register")} onForgotPassword={() => setAuthMode("forgot")} onLogin={() => setIsAuthenticated(true)} />;
   }
 
   const renderPage = () => {
