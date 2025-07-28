@@ -4,7 +4,11 @@ import { Button } from "@/components/ui/button";
 import { FoodComboCard } from "@/components/movies/FoodComboCard";
 import { Badge } from "@/components/ui/badge";
 
-export const BookingPage = () => {
+interface BookingPageProps {
+  movieId?: string | null;
+}
+
+export const BookingPage = ({ movieId }: BookingPageProps) => {
   const [selectedSeats, setSelectedSeats] = useState<string[]>(["D5", "D6", "D7"]);
   const [foodCombos, setFoodCombos] = useState<Record<string, number>>({
     "fa-combo": 2

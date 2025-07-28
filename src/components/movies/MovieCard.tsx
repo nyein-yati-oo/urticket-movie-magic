@@ -19,6 +19,10 @@ interface MovieCardProps {
 }
 
 export const MovieCard = ({ movie, onBookTicket, onViewDetails }: MovieCardProps) => {
+  const handleWatchTrailer = () => {
+    window.open(`https://www.youtube.com/results?search_query=${encodeURIComponent(movie.title + ' trailer')}`, '_blank');
+  };
+
   return (
     <Card className="group relative overflow-hidden bg-card/50 border-border/50 hover:border-primary/50 transition-all duration-300 hover:shadow-movie">
       {/* Movie Poster */}
@@ -31,7 +35,7 @@ export const MovieCard = ({ movie, onBookTicket, onViewDetails }: MovieCardProps
         
         {/* Overlay on hover */}
         <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center">
-          <div className="space-y-2">
+          <div className="space-y-2 w-full px-4">
             <Button
               variant="secondary"
               size="sm"
@@ -39,6 +43,14 @@ export const MovieCard = ({ movie, onBookTicket, onViewDetails }: MovieCardProps
               className="w-full"
             >
               View Details
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleWatchTrailer}
+              className="w-full text-white border-white/20 hover:bg-white/10"
+            >
+              Watch Trailer
             </Button>
             <Button
               className="w-full bg-gradient-accent hover:shadow-glow"

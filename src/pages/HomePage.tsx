@@ -5,10 +5,11 @@ import { Badge } from "@/components/ui/badge";
 import { Play, Calendar, Clock } from "lucide-react";
 
 interface HomePageProps {
-  onPageChange: (page: string) => void;
+  onPageChange: (page: string, movieId?: string) => void;
+  isAuthenticated?: boolean;
 }
 
-export const HomePage = ({ onPageChange }: HomePageProps) => {
+export const HomePage = ({ onPageChange, isAuthenticated }: HomePageProps) => {
   const [selectedCategory, setSelectedCategory] = useState("now-playing");
 
   const categories = [

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
 import { 
   Search, 
   User, 
@@ -11,18 +12,27 @@ import {
 
 interface HeaderProps {
   currentPage: string;
-  onPageChange: (page: string) => void;
+  onPageChange: (page: string, movieId?: string) => void;
   onAuthClick: () => void;
+  isAuthenticated?: boolean;
 }
 
-export const Header = ({ currentPage, onPageChange, onAuthClick }: HeaderProps) => {
+export const Header = ({ currentPage, onPageChange, onAuthClick, isAuthenticated }: HeaderProps) => {
   const [searchQuery, setSearchQuery] = useState("");
+  const [notifications] = useState([
+    { id: 1, message: "New movie 'Dune 2' now available!", read: false },
+    { id: 2, message: "Your booking for 'The Batman' confirmed", read: true },
+    { id: 3, message: "Special discount on food combos!", read: false }
+  ]);
+
+  const unreadCount = notifications.filter(n => !n.read).length;
 
   const navItems = [
     { id: "home", label: "HOME" },
     { id: "discover", label: "DISCOVER" },
-    { id: "news", label: "NEWS" },
-    { id: "dashboard", label: "DASHBOARD" }
+    { id: "profile", label: "PROFILE", requiresAuth: true },
+    { id: "food", label: "FOOD", requiresAuth: true },
+    ...(isAuthenticated ? [{ id: "admin", label: "ADMIN" }] : [])
   ];
 
   return (
@@ -71,7 +81,11 @@ export const Header = ({ currentPage, onPageChange, onAuthClick }: HeaderProps) 
         <div className="flex items-center space-x-4">
           <Button variant="ghost" size="icon" className="relative">
             <Bell className="w-5 h-5" />
-            <span className="absolute -top-1 -right-1 w-3 h-3 bg-primary rounded-full"></span>
+            {unreadCount > 0 && (
+              <Badge className="absolute -top-1 -right-1 w-5 h-5 text-xs bg-primary text-primary-foreground rounded-full flex items-center justify-center">
+                {unreadCount}
+              </Badge>
+            )}
           </Button>
           
           <Button

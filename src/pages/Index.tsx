@@ -7,32 +7,69 @@ import { HomePage } from "@/pages/HomePage";
 import { DiscoverPage } from "@/pages/DiscoverPage";
 import { BookingPage } from "@/pages/BookingPage";
 import { AdminDashboard } from "@/pages/AdminDashboard";
+import { MovieDetailsPage } from "@/pages/MovieDetailsPage";
+import { ProfilePage } from "@/pages/ProfilePage";
+import { FoodComboPage } from "@/pages/FoodComboPage";
 
 const Index = () => {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [currentPage, setCurrentPage] = useState("home");
   const [authMode, setAuthMode] = useState<"login" | "register" | "forgot">("login");
+  const [showAuthModal, setShowAuthModal] = useState(false);
+  const [selectedMovieId, setSelectedMovieId] = useState<string | null>(null);
 
-  if (!isAuthenticated) {
+  // Handle page changes that require authentication
+  const handlePageChange = (page: string, movieId?: string) => {
+    if ((page === "booking" || page === "food") && !isAuthenticated) {
+      setShowAuthModal(true);
+      setCurrentPage(page);
+      if (movieId) setSelectedMovieId(movieId);
+      return;
+    }
+    setCurrentPage(page);
+    if (movieId) setSelectedMovieId(movieId);
+  };
+
+  // Handle successful authentication
+  const handleAuthSuccess = () => {
+    setIsAuthenticated(true);
+    setShowAuthModal(false);
+  };
+
+  // Show auth modal if needed
+  if (showAuthModal && !isAuthenticated) {
     if (authMode === "register") {
-      return <RegisterForm onSwitchToLogin={() => setAuthMode("login")} />;
+      return <RegisterForm onSwitchToLogin={() => setAuthMode("login")} onSuccess={handleAuthSuccess} />;
     }
     if (authMode === "forgot") {
       return <ForgotPasswordForm onBack={() => setAuthMode("login")} />;
     }
-    return <LoginForm onSwitchToRegister={() => setAuthMode("register")} onForgotPassword={() => setAuthMode("forgot")} onLogin={() => setIsAuthenticated(true)} />;
+    return (
+      <LoginForm 
+        onSwitchToRegister={() => setAuthMode("register")} 
+        onForgotPassword={() => setAuthMode("forgot")} 
+        onLogin={handleAuthSuccess}
+        onClose={() => setShowAuthModal(false)}
+      />
+    );
   }
 
   const renderPage = () => {
     switch (currentPage) {
       case "discover":
-        return <DiscoverPage />;
+        return <DiscoverPage onPageChange={handlePageChange} isAuthenticated={isAuthenticated} />;
       case "booking":
-        return <BookingPage />;
-      case "dashboard":
+        return <BookingPage movieId={selectedMovieId} />;
+      case "details":
+        return <MovieDetailsPage movieId={selectedMovieId} onPageChange={handlePageChange} />;
+      case "profile":
+        return <ProfilePage />;
+      case "food":
+        return <FoodComboPage />;
+      case "admin":
         return <AdminDashboard />;
       default:
-        return <HomePage onPageChange={setCurrentPage} />;
+        return <HomePage onPageChange={handlePageChange} isAuthenticated={isAuthenticated} />;
     }
   };
 
@@ -40,8 +77,9 @@ const Index = () => {
     <div className="min-h-screen bg-gradient-cinema">
       <Header 
         currentPage={currentPage}
-        onPageChange={setCurrentPage}
+        onPageChange={handlePageChange}
         onAuthClick={() => setIsAuthenticated(false)}
+        isAuthenticated={isAuthenticated}
       />
       {renderPage()}
     </div>

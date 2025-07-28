@@ -9,9 +9,10 @@ interface LoginFormProps {
   onSwitchToRegister?: () => void;
   onForgotPassword?: () => void;
   onLogin?: () => void;
+  onClose?: () => void;
 }
 
-export const LoginForm = ({ onSwitchToRegister, onForgotPassword, onLogin }: LoginFormProps) => {
+export const LoginForm = ({ onSwitchToRegister, onForgotPassword, onLogin, onClose }: LoginFormProps) => {
   const [showPassword, setShowPassword] = useState(false);
   const [email, setEmail] = useState("administrator@gmail.com");
   const [password, setPassword] = useState("••••••••");

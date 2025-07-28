@@ -5,7 +5,12 @@ import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Search } from "lucide-react";
 
-export const DiscoverPage = () => {
+interface DiscoverPageProps {
+  onPageChange: (page: string, movieId?: string) => void;
+  isAuthenticated: boolean;
+}
+
+export const DiscoverPage = ({ onPageChange, isAuthenticated }: DiscoverPageProps) => {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedGenres, setSelectedGenres] = useState<string[]>([]);
 
