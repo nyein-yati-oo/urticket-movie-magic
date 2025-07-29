@@ -139,10 +139,10 @@ export const HomePage = ({ onPageChange, isAuthenticated }: HomePageProps) => {
               <Button 
                 size="lg" 
                 className="bg-gradient-accent hover:shadow-glow"
-                onClick={() => window.open(`https://www.youtube.com/results?search_query=${encodeURIComponent(featuredMovie.title + ' trailer')}`, '_blank')}
+                onClick={() => {/* Like functionality */}}
               >
                 <Play className="w-5 h-5 mr-2" />
-                Watch Trailer
+                ❤️ Like Movie
               </Button>
               <Button 
                 size="lg" 

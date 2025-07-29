@@ -47,10 +47,10 @@ export const MovieCard = ({ movie, onBookTicket, onViewDetails }: MovieCardProps
             <Button
               variant="outline"
               size="sm"
-              onClick={handleWatchTrailer}
+              onClick={() => {/* Like functionality */}}
               className="w-full text-white border-white/20 hover:bg-white/10"
             >
-              Watch Trailer
+              ❤️ Like Movie
             </Button>
             <Button
               className="w-full bg-gradient-accent hover:shadow-glow"
