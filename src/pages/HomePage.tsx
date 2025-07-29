@@ -136,11 +136,19 @@ export const HomePage = ({ onPageChange, isAuthenticated }: HomePageProps) => {
             </div>
             
             <div className="flex items-center space-x-4">
-              <Button size="lg" className="bg-gradient-accent hover:shadow-glow">
+              <Button 
+                size="lg" 
+                className="bg-gradient-accent hover:shadow-glow"
+                onClick={() => window.open(`https://www.youtube.com/results?search_query=${encodeURIComponent(featuredMovie.title + ' trailer')}`, '_blank')}
+              >
                 <Play className="w-5 h-5 mr-2" />
                 Watch Trailer
               </Button>
-              <Button size="lg" variant="outline">
+              <Button 
+                size="lg" 
+                variant="outline"
+                onClick={() => onPageChange("booking", featuredMovie.id)}
+              >
                 Book Tickets
               </Button>
             </div>
@@ -172,8 +180,8 @@ export const HomePage = ({ onPageChange, isAuthenticated }: HomePageProps) => {
               <MovieCard
                 key={movie.id}
                 movie={movie}
-                onBookTicket={(id) => console.log("Book ticket for:", id)}
-                onViewDetails={(id) => console.log("View details for:", id)}
+                onBookTicket={(id) => onPageChange("booking", id)}
+                onViewDetails={(id) => onPageChange("details", id)}
               />
             ))}
           </div>

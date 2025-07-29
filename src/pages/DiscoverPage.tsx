@@ -184,10 +184,16 @@ export const DiscoverPage = ({ onPageChange, isAuthenticated }: DiscoverPageProp
                         <span>❤️</span>
                         <span>Like</span>
                       </Button>
-                      <Button variant="outline">
+                      <Button 
+                        variant="outline"
+                        onClick={() => window.open(`https://www.youtube.com/results?search_query=${encodeURIComponent('The Green Knight trailer')}`, '_blank')}
+                      >
                         🎬 Watch Trailer
                       </Button>
-                      <Button className="bg-gradient-accent hover:shadow-glow">
+                      <Button 
+                        className="bg-gradient-accent hover:shadow-glow"
+                        onClick={() => onPageChange("booking", "1")}
+                      >
                         BOOK TICKET
                       </Button>
                     </div>
@@ -202,8 +208,8 @@ export const DiscoverPage = ({ onPageChange, isAuthenticated }: DiscoverPageProp
                 <MovieCard
                   key={movie.id}
                   movie={movie}
-                  onBookTicket={(id) => console.log("Book ticket for:", id)}
-                  onViewDetails={(id) => console.log("View details for:", id)}
+                  onBookTicket={(id) => onPageChange("booking", id)}
+                  onViewDetails={(id) => onPageChange("details", id)}
                 />
               ))}
             </div>

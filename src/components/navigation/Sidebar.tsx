@@ -16,10 +16,7 @@ interface SidebarProps {
 
 const menuItems = [
   { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { id: "users", label: "Users", icon: Users },
   { id: "movies", label: "Movies", icon: Film },
-  { id: "news", label: "News", icon: Newspaper },
-  { id: "showtimes", label: "Showtimes", icon: Calendar },
 ];
 
 export const Sidebar = ({ currentPage, onPageChange }: SidebarProps) => {
