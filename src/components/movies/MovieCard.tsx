@@ -20,7 +20,16 @@ interface MovieCardProps {
 
 export const MovieCard = ({ movie, onBookTicket, onViewDetails }: MovieCardProps) => {
   const handleWatchTrailer = () => {
-    window.open(`https://www.youtube.com/results?search_query=${encodeURIComponent(movie.title + ' trailer')}`, '_blank');
+    // Direct YouTube trailer links based on movie title
+    const trailerLinks: { [key: string]: string } = {
+      "Spider-Man: No Way Home": "https://www.youtube.com/watch?v=JfVOs4VSpmA",
+      "The Batman": "https://www.youtube.com/watch?v=mqqft2x_Aa4",
+      "Top Gun: Maverick": "https://www.youtube.com/watch?v=qSqVVswa420",
+      "Doctor Strange 2": "https://www.youtube.com/watch?v=aWzlQ2N6qqg"
+    };
+    
+    const trailerUrl = trailerLinks[movie.title] || `https://www.youtube.com/results?search_query=${encodeURIComponent(movie.title + ' trailer')}`;
+    window.open(trailerUrl, '_blank');
   };
 
   return (
@@ -47,10 +56,10 @@ export const MovieCard = ({ movie, onBookTicket, onViewDetails }: MovieCardProps
             <Button
               variant="outline"
               size="sm"
-              onClick={() => {/* Like functionality */}}
+              onClick={handleWatchTrailer}
               className="w-full text-white border-white/20 hover:bg-white/10"
             >
-              ❤️ Like Movie
+              🎬 Watch Trailer
             </Button>
             <Button
               className="w-full bg-gradient-accent hover:shadow-glow"

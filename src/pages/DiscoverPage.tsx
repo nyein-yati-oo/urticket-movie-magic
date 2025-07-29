@@ -186,9 +186,9 @@ export const DiscoverPage = ({ onPageChange, isAuthenticated }: DiscoverPageProp
                       </Button>
                       <Button 
                         variant="outline"
-                        onClick={() => {/* Like functionality */}}
+                        onClick={() => window.open('https://www.youtube.com/watch?v=JfVOs4VSpmA', '_blank')}
                       >
-                        ❤️ Like Movie
+                        🎬 Watch Trailer
                       </Button>
                       <Button 
                         className="bg-gradient-accent hover:shadow-glow"
