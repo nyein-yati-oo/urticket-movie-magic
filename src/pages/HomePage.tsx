@@ -14,8 +14,7 @@ export const HomePage = ({ onPageChange, isAuthenticated }: HomePageProps) => {
 
   const categories = [
     { id: "now-playing", label: "Now Playing" },
-    { id: "coming-soon", label: "Coming Soon" },
-    { id: "trending", label: "Trending" }
+    { id: "coming-soon", label: "Coming Soon" }
   ];
 
   const featuredMovie = {
@@ -166,7 +165,13 @@ export const HomePage = ({ onPageChange, isAuthenticated }: HomePageProps) => {
                 <Button
                   key={category.id}
                   variant={selectedCategory === category.id ? "default" : "ghost"}
-                  onClick={() => setSelectedCategory(category.id)}
+                  onClick={() => {
+                    if (category.id === "coming-soon") {
+                      onPageChange("coming-soon");
+                    } else {
+                      setSelectedCategory(category.id);
+                    }
+                  }}
                   className={selectedCategory === category.id ? "bg-primary" : ""}
                 >
                   {category.label}
@@ -200,7 +205,12 @@ export const HomePage = ({ onPageChange, isAuthenticated }: HomePageProps) => {
                   </div>
                   <div className="flex items-center space-x-2">
                     {schedule.times.map((time) => (
-                      <Button key={time} variant="outline" size="sm">
+                      <Button 
+                        key={time} 
+                        variant="outline" 
+                        size="sm"
+                        onClick={() => onPageChange("booking", "1")}
+                      >
                         {time}
                       </Button>
                     ))}
@@ -211,28 +221,6 @@ export const HomePage = ({ onPageChange, isAuthenticated }: HomePageProps) => {
           </div>
         </section>
 
-        {/* News Section */}
-        <section className="space-y-6">
-          <h2 className="text-2xl font-bold text-foreground">Latest News</h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {news.map((article) => (
-              <div key={article.id} className="bg-card/50 border border-border/50 rounded-lg overflow-hidden hover:border-primary/50 transition-colors">
-                <img
-                  src={article.image}
-                  alt={article.title}
-                  className="w-full h-48 object-cover"
-                />
-                <div className="p-4 space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs text-muted-foreground">{article.date}</span>
-                  </div>
-                  <h3 className="font-semibold text-foreground">{article.title}</h3>
-                  <p className="text-sm text-muted-foreground">{article.excerpt}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
       </div>
     </div>
   );

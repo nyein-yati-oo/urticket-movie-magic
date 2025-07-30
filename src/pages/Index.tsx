@@ -10,6 +10,7 @@ import { AdminDashboard } from "@/pages/AdminDashboard";
 import { MovieDetailsPage } from "@/pages/MovieDetailsPage";
 import { ProfilePage } from "@/pages/ProfilePage";
 import { FoodComboPage } from "@/pages/FoodComboPage";
+import { ComingSoonPage } from "@/pages/ComingSoonPage";
 
 const Index = () => {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -58,6 +59,8 @@ const Index = () => {
     switch (currentPage) {
       case "discover":
         return <DiscoverPage onPageChange={handlePageChange} isAuthenticated={isAuthenticated} />;
+      case "coming-soon":
+        return <ComingSoonPage onPageChange={handlePageChange} isAuthenticated={isAuthenticated} />;
       case "booking":
         return <BookingPage movieId={selectedMovieId} />;
       case "details":
