@@ -3,6 +3,9 @@ import { Sidebar } from "@/components/navigation/Sidebar";
 import { DashboardStats } from "@/components/dashboard/DashboardStats";
 import { DashboardCharts } from "@/components/dashboard/DashboardCharts";
 import { MoviesTable } from "@/components/movies/MoviesTable";
+import { FoodTable } from "@/components/admin/FoodTable";
+import { ShowtimesTable } from "@/components/admin/ShowtimesTable";
+import { BookingsTable } from "@/components/admin/BookingsTable";
 import { Button } from "@/components/ui/button";
 import { Bell, Search } from "lucide-react";
 
@@ -13,6 +16,12 @@ export const AdminDashboard = () => {
     switch (currentPage) {
       case "movies":
         return <MoviesTable />;
+      case "food":
+        return <FoodTable />;
+      case "showtimes":
+        return <ShowtimesTable />;
+      case "bookings":
+        return <BookingsTable />;
       case "dashboard":
       default:
         return (

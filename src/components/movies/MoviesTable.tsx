@@ -144,7 +144,15 @@ export const MoviesTable = () => {
               className="pl-10 bg-secondary/50 border-border/50"
             />
           </div>
-          <Button variant="outline" size="icon" className="border-border/50">
+          <Button 
+            variant="outline" 
+            size="icon" 
+            className="border-border/50"
+            onClick={() => {
+              // Add filter functionality here
+              console.log("Filter clicked");
+            }}
+          >
             <Filter className="w-4 h-4" />
           </Button>
         </div>
