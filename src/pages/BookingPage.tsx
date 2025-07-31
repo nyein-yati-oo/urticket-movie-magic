@@ -3,27 +3,45 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { FoodComboCard } from "@/components/movies/FoodComboCard";
 import { Badge } from "@/components/ui/badge";
+import { ChevronDown, ArrowLeft } from "lucide-react";
 
 interface BookingPageProps {
   movieId?: string | null;
 }
 
 export const BookingPage = ({ movieId }: BookingPageProps) => {
-  const [selectedSeats, setSelectedSeats] = useState<string[]>(["D5", "D6", "D7"]);
-  const [foodCombos, setFoodCombos] = useState<Record<string, number>>({
-    "fa-combo": 2
-  });
+  const [step, setStep] = useState<'cinema' | 'seats'>('cinema');
+  const [selectedCinema, setSelectedCinema] = useState<string>('');
+  const [selectedDate, setSelectedDate] = useState<string>('01');
+  const [selectedShowtime, setSelectedShowtime] = useState<string>('');
+  const [selectedSeats, setSelectedSeats] = useState<string[]>([]);
+  const [foodCombos, setFoodCombos] = useState<Record<string, number>>({});
 
   const movie = {
-    title: "The Suicide Squad",
-    duration: "115 minutes",
-    cinema: "CGV Hung Vuong",
-    room: "Room 2D 1",
-    date: "October 8, 2021",
-    time: "18:30 - 20:25",
-    seats: "D5 D6 D7",
-    price: 30
+    title: "Horror Express (Sub: English)",
+    duration: "1h 31m",
+    genre: "Horror",
+    cinema: "J Cineplex (Junction City)",
+    image: "/lovable-uploads/horror-express.jpg"
   };
+
+  const dates = [
+    { date: "31", day: "Thu" },
+    { date: "01", day: "Fri" },
+    { date: "02", day: "Sat" }
+  ];
+
+  const cinemas = [
+    { name: "CINEMA 02", showtimes: [{ time: "15:00", type: "2D" }] },
+    { name: "CINEMA 03", showtimes: [{ time: "10:50", type: "2D" }] }
+  ];
+
+  const seatPricing = [
+    { price: "5000KS", color: "bg-blue-200" },
+    { price: "11000KS", color: "bg-green-200" },
+    { price: "12000KS", color: "bg-yellow-200" },
+    { price: "26000KS", color: "bg-purple-200" }
+  ];
 
   const combos = [
     {
@@ -56,8 +74,25 @@ export const BookingPage = ({ movieId }: BookingPageProps) => {
     }));
   };
 
-  const seatRows = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
-  const seatNumbers = Array.from({length: 12}, (_, i) => i + 1);
+  const seatRows = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'J', 'K', 'L', 'M'];
+  const seatNumbers = Array.from({length: 14}, (_, i) => i + 1);
+
+  const getSeatPrice = (row: string, num: number) => {
+    if (['A', 'B'].includes(row)) return '26000KS';
+    if (['C', 'D', 'E'].includes(row)) return '12000KS';
+    if (['F', 'G', 'H'].includes(row)) return '11000KS';
+    return '5000KS';
+  };
+
+  const getSeatColor = (row: string, num: number) => {
+    const price = getSeatPrice(row, num);
+    switch (price) {
+      case '26000KS': return 'bg-purple-200 hover:bg-purple-300';
+      case '12000KS': return 'bg-yellow-200 hover:bg-yellow-300';
+      case '11000KS': return 'bg-green-200 hover:bg-green-300';
+      default: return 'bg-blue-200 hover:bg-blue-300';
+    }
+  };
 
   const getSeatStatus = (row: string, num: number) => {
     const seatId = `${row}${num}`;
@@ -66,14 +101,28 @@ export const BookingPage = ({ movieId }: BookingPageProps) => {
     return 'available';
   };
 
-  const getSeatClass = (status: string) => {
+  const handleSeatClick = (row: string, num: number) => {
+    const seatId = `${row}${num}`;
+    const status = getSeatStatus(row, num);
+    
+    if (status === 'reserved') return;
+    
+    setSelectedSeats(prev => 
+      prev.includes(seatId) 
+        ? prev.filter(s => s !== seatId)
+        : [...prev, seatId]
+    );
+  };
+
+  const getSeatClass = (status: string, row: string, num: number) => {
+    const baseColor = getSeatColor(row, num);
     switch (status) {
       case 'selected':
-        return 'bg-primary text-primary-foreground';
+        return 'bg-primary text-primary-foreground border-2 border-primary';
       case 'reserved':
-        return 'bg-muted text-muted-foreground';
+        return 'bg-muted text-muted-foreground cursor-not-allowed';
       default:
-        return 'bg-secondary hover:bg-secondary/80 text-secondary-foreground';
+        return `${baseColor} text-foreground border border-border cursor-pointer`;
     }
   };
 
@@ -82,160 +131,238 @@ export const BookingPage = ({ movieId }: BookingPageProps) => {
     return total + (combo ? combo.price * quantity : 0);
   }, 0);
 
-  const totalPrice = movie.price + totalFoodPrice;
+  const seatPrice = selectedSeats.reduce((total, seatId) => {
+    const row = seatId.charAt(0);
+    const num = parseInt(seatId.slice(1));
+    const price = getSeatPrice(row, num);
+    return total + parseInt(price.replace('KS', ''));
+  }, 0);
+
+  const totalPrice = seatPrice + (totalFoodPrice * 1000); // Convert food price to KS
+
+  if (step === 'cinema') {
+    return (
+      <div className="min-h-screen bg-gradient-cinema">
+        <div className="container mx-auto px-4 py-8 max-w-md">
+          {/* Header */}
+          <div className="flex items-center mb-6">
+            <ArrowLeft className="w-6 h-6 text-foreground mr-4" />
+            <h1 className="text-xl font-bold text-foreground">{movie.cinema}</h1>
+          </div>
+
+          {/* Movie Info */}
+          <Card className="p-4 mb-6 bg-card/50 border-border/50">
+            <div className="flex space-x-4">
+              <img
+                src={movie.image}
+                alt={movie.title}
+                className="w-16 h-20 rounded object-cover"
+              />
+              <div>
+                <h2 className="font-bold text-foreground">{movie.title}</h2>
+                <div className="flex items-center space-x-2 mt-1">
+                  <Badge variant="secondary" className="text-xs">{movie.duration}</Badge>
+                  <Badge variant="outline" className="text-xs">{movie.genre}</Badge>
+                </div>
+                <p className="text-sm text-muted-foreground mt-1">{movie.cinema}</p>
+              </div>
+            </div>
+          </Card>
+
+          {/* Date Selection */}
+          <div className="mb-6">
+            <p className="text-foreground font-medium mb-4">Pick the date you want to checkout for ticket</p>
+            <div className="flex justify-center space-x-4">
+              {dates.map((dateObj) => (
+                <button
+                  key={dateObj.date}
+                  onClick={() => setSelectedDate(dateObj.date)}
+                  className={`px-4 py-3 rounded-lg text-center ${
+                    selectedDate === dateObj.date
+                      ? 'bg-primary text-primary-foreground'
+                      : 'bg-secondary text-secondary-foreground hover:bg-secondary/80'
+                  }`}
+                >
+                  <div className="text-xl font-bold">{dateObj.date}</div>
+                  <div className="text-xs">{dateObj.day}</div>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Cinema Selection */}
+          <div className="mb-6">
+            <div className="flex items-center justify-between mb-4">
+              <p className="text-foreground font-medium">Please select the showtime</p>
+              <ChevronDown className="w-4 h-4 text-muted-foreground" />
+            </div>
+            
+            <div className="space-y-4">
+              {cinemas.map((cinema) => (
+                <div key={cinema.name}>
+                  <h3 className="font-bold text-foreground mb-2">{cinema.name}</h3>
+                  <div className="flex space-x-2">
+                    {cinema.showtimes.map((showtime) => (
+                      <button
+                        key={`${cinema.name}-${showtime.time}`}
+                        onClick={() => {
+                          setSelectedCinema(cinema.name);
+                          setSelectedShowtime(showtime.time);
+                        }}
+                        className={`px-4 py-2 rounded-lg font-medium ${
+                          selectedCinema === cinema.name && selectedShowtime === showtime.time
+                            ? 'bg-primary text-primary-foreground'
+                            : 'bg-secondary text-secondary-foreground hover:bg-secondary/80'
+                        }`}
+                      >
+                        {showtime.time} <span className="text-xs ml-1">{showtime.type}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Seat Selection Indicator */}
+          <div className="mb-6">
+            <div className="flex items-center justify-between">
+              <p className="text-foreground font-medium">Select the seat which you want to book or buy</p>
+              <ChevronDown className="w-4 h-4 text-muted-foreground" />
+            </div>
+          </div>
+
+          {/* Next Button */}
+          <Button 
+            onClick={() => setStep('seats')}
+            disabled={!selectedCinema || !selectedShowtime}
+            className="w-full bg-gradient-accent hover:shadow-glow text-lg font-bold py-3"
+          >
+            Select Seats
+          </Button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-gradient-cinema">
-      <div className="container mx-auto px-4 py-8">
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          {/* Food & Beverage Selection */}
-          <div className="lg:col-span-2 space-y-8">
-            {/* Food Combos */}
-            <section>
-              <h2 className="text-2xl font-bold text-foreground mb-6">Food & Beverage</h2>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                {combos.map((combo) => (
-                  <FoodComboCard
-                    key={combo.id}
-                    combo={combo}
-                    quantity={foodCombos[combo.id] || 0}
-                    onQuantityChange={handleFoodQuantityChange}
-                  />
-                ))}
-              </div>
-            </section>
-
-            {/* Seat Selection */}
-            <section>
-              <h2 className="text-2xl font-bold text-foreground mb-6">Select Your Seats</h2>
-              <Card className="p-6 bg-card/50 border-border/50">
-                {/* Screen */}
-                <div className="mb-8">
-                  <div className="bg-gradient-accent rounded-lg h-4 mb-4 relative">
-                    <div className="absolute inset-0 bg-gradient-to-b from-transparent to-white/20 rounded-lg"></div>
-                  </div>
-                  <p className="text-center text-muted-foreground text-sm">SCREEN</p>
-                </div>
-
-                {/* Seats Grid */}
-                <div className="space-y-3 mb-6">
-                  {seatRows.map((row) => (
-                    <div key={row} className="flex items-center justify-center space-x-2">
-                      <span className="w-8 text-center font-bold text-muted-foreground">{row}</span>
-                      <div className="flex space-x-1">
-                        {seatNumbers.map((num) => {
-                          const status = getSeatStatus(row, num);
-                          return (
-                            <button
-                              key={`${row}${num}`}
-                              className={`w-8 h-8 rounded text-xs font-bold transition-colors ${getSeatClass(status)}`}
-                              disabled={status === 'reserved'}
-                            >
-                              {num}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-
-                {/* Legend */}
-                <div className="flex items-center justify-center space-x-6 text-sm">
-                  <div className="flex items-center space-x-2">
-                    <div className="w-4 h-4 bg-secondary rounded"></div>
-                    <span className="text-muted-foreground">Available</span>
-                  </div>
-                  <div className="flex items-center space-x-2">
-                    <div className="w-4 h-4 bg-primary rounded"></div>
-                    <span className="text-muted-foreground">Selected</span>
-                  </div>
-                  <div className="flex items-center space-x-2">
-                    <div className="w-4 h-4 bg-muted rounded"></div>
-                    <span className="text-muted-foreground">Reserved</span>
-                  </div>
-                </div>
-              </Card>
-            </section>
-          </div>
-
-          {/* Booking Summary */}
-          <div className="lg:col-span-1">
-            <Card className="p-6 bg-card/50 border-border/50 sticky top-24">
-              <div className="space-y-6">
-                {/* Movie Poster */}
-                <div className="text-center">
-                  <img
-                    src="/lovable-uploads/suicide-squad-poster.jpg"
-                    alt={movie.title}
-                    className="w-32 h-48 mx-auto rounded-lg object-cover mb-4"
-                  />
-                  <h3 className="font-bold text-foreground text-lg">{movie.title}</h3>
-                  <p className="text-sm text-muted-foreground">{movie.duration}</p>
-                </div>
-
-                {/* Booking Details */}
-                <div className="space-y-3 text-sm">
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">Cinema:</span>
-                    <span className="text-foreground font-medium">{movie.cinema}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">Room:</span>
-                    <span className="text-foreground font-medium">{movie.room}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">Schedule:</span>
-                    <span className="text-success font-medium">{movie.date}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">Showtime:</span>
-                    <span className="text-success font-medium">{movie.time}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">Picked Seat:</span>
-                    <span className="text-success font-medium">{movie.seats}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">Price:</span>
-                    <span className="text-foreground font-medium">${movie.price}</span>
-                  </div>
-                </div>
-
-                {/* Food Summary */}
-                {totalFoodPrice > 0 && (
-                  <div className="border-t border-border pt-4">
-                    <h4 className="font-semibold text-foreground mb-3">FOOD & BEVERAGE</h4>
-                    {Object.entries(foodCombos).map(([id, quantity]) => {
-                      if (quantity === 0) return null;
-                      const combo = combos.find(c => c.id === id);
-                      if (!combo) return null;
-                      return (
-                        <div key={id} className="flex justify-between text-sm">
-                          <span className="text-muted-foreground">{quantity} x {combo.name}</span>
-                          <span className="text-foreground">${combo.price * quantity}</span>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-
-                {/* Total */}
-                <div className="border-t border-border pt-4">
-                  <div className="flex justify-between text-lg font-bold">
-                    <span className="text-success">AMOUNT PAYABLE</span>
-                    <span className="text-success">${totalPrice}</span>
-                  </div>
-                </div>
-
-                {/* Next Button */}
-                <Button className="w-full bg-gradient-accent hover:shadow-glow text-lg font-bold py-3">
-                  NEXT
-                </Button>
-              </div>
-            </Card>
-          </div>
+      <div className="container mx-auto px-4 py-8 max-w-md">
+        {/* Header */}
+        <div className="flex items-center mb-6">
+          <ArrowLeft 
+            className="w-6 h-6 text-foreground mr-4 cursor-pointer" 
+            onClick={() => setStep('cinema')}
+          />
+          <h1 className="text-xl font-bold text-foreground">{movie.cinema}</h1>
         </div>
+
+        {/* Movie Info */}
+        <Card className="p-4 mb-6 bg-card/50 border-border/50">
+          <div className="flex space-x-4">
+            <img
+              src={movie.image}
+              alt={movie.title}
+              className="w-16 h-20 rounded object-cover"
+            />
+            <div>
+              <h2 className="font-bold text-foreground">{movie.title}</h2>
+              <div className="flex items-center space-x-2 mt-1">
+                <Badge variant="secondary" className="text-xs">{movie.duration}</Badge>
+                <Badge variant="outline" className="text-xs">{movie.genre}</Badge>
+              </div>
+              <p className="text-sm text-muted-foreground mt-1">{movie.cinema}</p>
+            </div>
+          </div>
+        </Card>
+
+        {/* Selected Cinema & Time */}
+        <Card className="p-4 mb-6 bg-card/50 border-border/50">
+          <div className="text-center">
+            <h3 className="font-bold text-foreground mb-2">{selectedCinema}</h3>
+            <Button variant="default" className="mb-2">
+              {selectedShowtime} 2D
+            </Button>
+          </div>
+        </Card>
+
+        {/* Seat Selection */}
+        <Card className="p-4 mb-6 bg-card/50 border-border/50">
+          <p className="text-center text-foreground font-medium mb-4">Select the seat which you want to book or buy</p>
+          
+          {/* Seat Layout Tabs */}
+          <div className="flex justify-center space-x-2 mb-4">
+            <Button variant="outline" size="sm">Default</Button>
+            <Button variant="default" size="sm">Fit</Button>
+          </div>
+
+          {/* Screen */}
+          <div className="mb-6">
+            <p className="text-center text-muted-foreground text-sm mb-2">SCREEN</p>
+            <div className="bg-gradient-accent rounded-lg h-2 mb-4 relative">
+              <div className="absolute inset-0 bg-gradient-to-b from-transparent to-white/20 rounded-lg"></div>
+            </div>
+          </div>
+
+          {/* Seat Pricing */}
+          <div className="flex justify-center space-x-4 mb-4">
+            {seatPricing.map((pricing, index) => (
+              <div key={index} className="text-center">
+                <div className={`w-6 h-6 ${pricing.color} rounded border mx-auto mb-1`}></div>
+                <span className="text-xs text-muted-foreground">{pricing.price}</span>
+              </div>
+            ))}
+          </div>
+
+          {/* Seats Grid */}
+          <div className="space-y-1 mb-4">
+            {seatRows.map((row) => (
+              <div key={row} className="flex items-center justify-center space-x-1">
+                <span className="w-6 text-center text-xs font-bold text-muted-foreground">{row}</span>
+                <div className="flex space-x-1">
+                  {seatNumbers.map((num) => {
+                    const status = getSeatStatus(row, num);
+                    return (
+                      <button
+                        key={`${row}${num}`}
+                        onClick={() => handleSeatClick(row, num)}
+                        className={`w-6 h-6 rounded text-xs font-bold transition-colors ${getSeatClass(status, row, num)}`}
+                        disabled={status === 'reserved'}
+                      >
+                        {num}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+          </div>
+        </Card>
+
+        {/* Summary */}
+        {selectedSeats.length > 0 && (
+          <Card className="p-4 mb-6 bg-card/50 border-border/50">
+            <h4 className="font-bold text-foreground mb-2">Check out summary</h4>
+            <div className="text-sm space-y-1">
+              <div className="flex justify-between">
+                <span>Selected Seats:</span>
+                <span>{selectedSeats.join(', ')}</span>
+              </div>
+              <div className="flex justify-between">
+                <span>Total Price:</span>
+                <span className="font-bold">{totalPrice}KS</span>
+              </div>
+            </div>
+          </Card>
+        )}
+
+        {/* Next Button */}
+        <Button 
+          disabled={selectedSeats.length === 0}
+          className="w-full bg-gradient-accent hover:shadow-glow text-lg font-bold py-3"
+        >
+          NEXT
+        </Button>
       </div>
     </div>
   );

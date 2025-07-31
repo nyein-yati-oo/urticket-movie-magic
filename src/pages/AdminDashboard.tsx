@@ -5,6 +5,7 @@ import { DashboardCharts } from "@/components/dashboard/DashboardCharts";
 import { MoviesTable } from "@/components/movies/MoviesTable";
 import { FoodTable } from "@/components/admin/FoodTable";
 import { ShowtimesTable } from "@/components/admin/ShowtimesTable";
+import { TheatersTable } from "@/components/admin/TheatersTable";
 import { BookingsTable } from "@/components/admin/BookingsTable";
 import { Button } from "@/components/ui/button";
 import { Bell, Search } from "lucide-react";
@@ -20,6 +21,8 @@ export const AdminDashboard = () => {
         return <FoodTable />;
       case "showtimes":
         return <ShowtimesTable />;
+      case "theaters":
+        return <TheatersTable />;
       case "bookings":
         return <BookingsTable />;
       case "dashboard":

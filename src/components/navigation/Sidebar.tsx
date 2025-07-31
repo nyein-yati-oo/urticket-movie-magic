@@ -6,7 +6,8 @@ import {
   Film, 
   Newspaper,
   Calendar,
-  User
+  User,
+  Building
 } from "lucide-react";
 
 interface SidebarProps {
@@ -19,6 +20,7 @@ const menuItems = [
   { id: "movies", label: "Movies", icon: Film },
   { id: "food", label: "Food", icon: Users },
   { id: "showtimes", label: "Showtimes", icon: Calendar },
+  { id: "theaters", label: "Theaters", icon: Building },
   { id: "bookings", label: "Bookings", icon: Newspaper },
 ];
 
