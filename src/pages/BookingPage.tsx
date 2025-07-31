@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { FoodComboCard } from "@/components/movies/FoodComboCard";
@@ -10,6 +11,7 @@ interface BookingPageProps {
 }
 
 export const BookingPage = ({ movieId }: BookingPageProps) => {
+  const navigate = useNavigate();
   const [step, setStep] = useState<'cinema' | 'seats'>('cinema');
   const [selectedCinema, setSelectedCinema] = useState<string>('');
   const [selectedDate, setSelectedDate] = useState<string>('01');
@@ -146,7 +148,10 @@ export const BookingPage = ({ movieId }: BookingPageProps) => {
         <div className="container mx-auto px-4 py-8 max-w-md">
           {/* Header */}
           <div className="flex items-center mb-6">
-            <ArrowLeft className="w-6 h-6 text-foreground mr-4" />
+            <ArrowLeft 
+              className="w-6 h-6 text-foreground mr-4 cursor-pointer" 
+              onClick={() => navigate(-1)}
+            />
             <h1 className="text-xl font-bold text-foreground">{movie.cinema}</h1>
           </div>
 
@@ -252,7 +257,7 @@ export const BookingPage = ({ movieId }: BookingPageProps) => {
         <div className="flex items-center mb-6">
           <ArrowLeft 
             className="w-6 h-6 text-foreground mr-4 cursor-pointer" 
-            onClick={() => setStep('cinema')}
+            onClick={() => step === 'seats' ? setStep('cinema') : navigate(-1)}
           />
           <h1 className="text-xl font-bold text-foreground">{movie.cinema}</h1>
         </div>
@@ -290,11 +295,6 @@ export const BookingPage = ({ movieId }: BookingPageProps) => {
         <Card className="p-4 mb-6 bg-card/50 border-border/50">
           <p className="text-center text-foreground font-medium mb-4">Select the seat which you want to book or buy</p>
           
-          {/* Seat Layout Tabs */}
-          <div className="flex justify-center space-x-2 mb-4">
-            <Button variant="outline" size="sm">Default</Button>
-            <Button variant="default" size="sm">Fit</Button>
-          </div>
 
           {/* Screen */}
           <div className="mb-6">
