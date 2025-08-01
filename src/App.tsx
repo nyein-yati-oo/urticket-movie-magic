@@ -5,6 +5,9 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import Index from "./pages/Index";
 import NotFound from "./pages/NotFound";
+import { AddMoviePage } from "./pages/AddMoviePage";
+import { AddFoodPage } from "./pages/AddFoodPage";
+import { AddShowtimePage } from "./pages/AddShowtimePage";
 
 const queryClient = new QueryClient();
 
@@ -16,6 +19,9 @@ const App = () => (
       <BrowserRouter>
         <Routes>
           <Route path="/" element={<Index />} />
+          <Route path="/add-movie" element={<AddMoviePage />} />
+          <Route path="/add-food" element={<AddFoodPage />} />
+          <Route path="/add-showtime" element={<AddShowtimePage />} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
         </Routes>

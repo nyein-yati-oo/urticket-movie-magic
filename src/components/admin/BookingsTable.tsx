@@ -46,7 +46,7 @@ const bookings = [
     seats: "C10",
     totalAmount: 15.99,
     status: "Cancelled",
-    paymentStatus: "Refunded"
+    paymentStatus: "Paid"
   },
   {
     id: 4,
@@ -59,15 +59,14 @@ const bookings = [
     time: "16:00",
     seats: "D3, D4",
     totalAmount: 27.98,
-    status: "Pending",
-    paymentStatus: "Pending"
+    status: "Confirmed",
+    paymentStatus: "Paid"
   }
 ];
 
 const StatusBadge = ({ status }: { status: string }) => {
   const variants = {
     "Confirmed": "bg-green-500/20 text-green-400 border-green-500/30",
-    "Pending": "bg-yellow-500/20 text-yellow-400 border-yellow-500/30",
     "Cancelled": "bg-red-500/20 text-red-400 border-red-500/30"
   };
   
@@ -79,14 +78,8 @@ const StatusBadge = ({ status }: { status: string }) => {
 };
 
 const PaymentStatusBadge = ({ status }: { status: string }) => {
-  const variants = {
-    "Paid": "bg-green-500/20 text-green-400 border-green-500/30",
-    "Pending": "bg-yellow-500/20 text-yellow-400 border-yellow-500/30",
-    "Refunded": "bg-blue-500/20 text-blue-400 border-blue-500/30"
-  };
-  
   return (
-    <Badge className={`${variants[status as keyof typeof variants]} border`}>
+    <Badge className="bg-green-500/20 text-green-400 border-green-500/30 border">
       {status}
     </Badge>
   );
@@ -95,13 +88,19 @@ const PaymentStatusBadge = ({ status }: { status: string }) => {
 export const BookingsTable = () => {
   const [searchTerm, setSearchTerm] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [showFilterOptions, setShowFilterOptions] = useState(false);
   const itemsPerPage = 12;
 
-  const filteredBookings = bookings.filter(booking =>
-    booking.customerName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    booking.bookingId.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    booking.movie.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const filteredBookings = bookings.filter(booking => {
+    const matchesSearch = booking.customerName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      booking.bookingId.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      booking.movie.toLowerCase().includes(searchTerm.toLowerCase());
+    
+    const matchesStatus = statusFilter === "all" || booking.status === statusFilter;
+    
+    return matchesSearch && matchesStatus;
+  });
 
   const totalPages = Math.ceil(filteredBookings.length / itemsPerPage);
 
@@ -124,14 +123,55 @@ export const BookingsTable = () => {
               className="pl-10 bg-secondary/50 border-border/50"
             />
           </div>
-          <Button 
-            variant="outline" 
-            size="icon" 
-            className="border-border/50"
-            onClick={() => console.log("Filter clicked")}
-          >
-            <Filter className="w-4 h-4" />
-          </Button>
+          <div className="relative">
+            <Button 
+              variant="outline" 
+              size="icon" 
+              className="border-border/50"
+              onClick={() => setShowFilterOptions(!showFilterOptions)}
+            >
+              <Filter className="w-4 h-4" />
+            </Button>
+            {showFilterOptions && (
+              <div className="absolute right-0 top-12 bg-card border border-border rounded-lg shadow-lg p-4 min-w-48 z-10">
+                <h3 className="font-medium mb-3">Filter Options</h3>
+                <div className="space-y-2">
+                  <h4 className="text-sm font-medium text-muted-foreground">By Status</h4>
+                  <div className="space-y-1">
+                    <button
+                      onClick={() => setStatusFilter("all")}
+                      className={`w-full text-left px-2 py-1 rounded text-sm ${statusFilter === "all" ? "bg-primary text-primary-foreground" : "hover:bg-muted"}`}
+                    >
+                      All
+                    </button>
+                    <button
+                      onClick={() => setStatusFilter("Confirmed")}
+                      className={`w-full text-left px-2 py-1 rounded text-sm ${statusFilter === "Confirmed" ? "bg-primary text-primary-foreground" : "hover:bg-muted"}`}
+                    >
+                      Confirmed
+                    </button>
+                    <button
+                      onClick={() => setStatusFilter("Cancelled")}
+                      className={`w-full text-left px-2 py-1 rounded text-sm ${statusFilter === "Cancelled" ? "bg-primary text-primary-foreground" : "hover:bg-muted"}`}
+                    >
+                      Cancelled
+                    </button>
+                  </div>
+                </div>
+                <Button 
+                  variant="outline" 
+                  size="sm" 
+                  className="w-full mt-3"
+                  onClick={() => {
+                    setStatusFilter("all");
+                    setShowFilterOptions(false);
+                  }}
+                >
+                  Clear All
+                </Button>
+              </div>
+            )}
+          </div>
         </div>
       </Card>
 

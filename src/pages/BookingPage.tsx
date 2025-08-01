@@ -148,10 +148,10 @@ export const BookingPage = ({ movieId }: BookingPageProps) => {
         <div className="container mx-auto px-4 py-8 max-w-md">
           {/* Header */}
           <div className="flex items-center mb-6">
-            <ArrowLeft 
-              className="w-6 h-6 text-foreground mr-4 cursor-pointer" 
-              onClick={() => navigate(-1)}
-            />
+          <ArrowLeft 
+            className="w-6 h-6 text-foreground mr-4 cursor-pointer" 
+            onClick={() => navigate(-1)}
+          />
             <h1 className="text-xl font-bold text-foreground">{movie.cinema}</h1>
           </div>
 

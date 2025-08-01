@@ -63,7 +63,10 @@ export const FoodTable = () => {
       {/* Header */}
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold text-foreground">Food & Beverages</h1>
-        <Button className="bg-gradient-accent hover:shadow-glow transition-all duration-300">
+        <Button 
+          className="bg-gradient-accent hover:shadow-glow transition-all duration-300"
+          onClick={() => window.location.href = '/add-food'}
+        >
           <Plus className="w-4 h-4 mr-2" />
           New Food Item
         </Button>

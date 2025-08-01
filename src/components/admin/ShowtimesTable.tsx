@@ -78,7 +78,10 @@ export const ShowtimesTable = () => {
       {/* Header */}
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold text-foreground">Showtimes</h1>
-        <Button className="bg-gradient-accent hover:shadow-glow transition-all duration-300">
+        <Button 
+          className="bg-gradient-accent hover:shadow-glow transition-all duration-300"
+          onClick={() => window.location.href = '/add-showtime'}
+        >
           <Plus className="w-4 h-4 mr-2" />
           New Showtime
         </Button>
@@ -120,7 +123,6 @@ export const ShowtimesTable = () => {
                 <th className="text-left p-4 text-muted-foreground font-medium">Theater</th>
                 <th className="text-left p-4 text-muted-foreground font-medium">Date</th>
                 <th className="text-left p-4 text-muted-foreground font-medium">Time</th>
-                <th className="text-left p-4 text-muted-foreground font-medium">Price</th>
                 <th className="text-left p-4 text-muted-foreground font-medium">Seats Available</th>
                 <th className="text-left p-4 text-muted-foreground font-medium">Status</th>
                 <th className="text-left p-4 text-muted-foreground font-medium">Actions</th>
@@ -136,7 +138,6 @@ export const ShowtimesTable = () => {
                   <td className="p-4 text-muted-foreground">{showtime.theater}</td>
                   <td className="p-4 text-muted-foreground">{showtime.date}</td>
                   <td className="p-4 text-muted-foreground">{showtime.time}</td>
-                  <td className="p-4 text-foreground font-medium">${showtime.price}</td>
                   <td className="p-4 text-muted-foreground">{showtime.seatsAvailable}</td>
                   <td className="p-4">
                     <StatusBadge status={showtime.status} />

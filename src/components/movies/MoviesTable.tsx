@@ -126,7 +126,10 @@ export const MoviesTable = () => {
       {/* Header */}
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold text-foreground">Movies</h1>
-        <Button className="bg-gradient-accent hover:shadow-glow transition-all duration-300">
+        <Button 
+          className="bg-gradient-accent hover:shadow-glow transition-all duration-300"
+          onClick={() => window.location.href = '/add-movie'}
+        >
           <Plus className="w-4 h-4 mr-2" />
           New Movie
         </Button>
