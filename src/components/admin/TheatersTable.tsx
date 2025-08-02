@@ -7,7 +7,8 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Edit, Trash2, Plus, Search, Filter } from "lucide-react";
+import { Edit, Trash2, Plus, Search, Filter, Settings } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -43,6 +44,7 @@ type Theater = {
 };
 
 export const TheatersTable = () => {
+  const navigate = useNavigate();
   const [theaters, setTheaters] = useState<Theater[]>([
     {
       id: "1",
@@ -451,6 +453,15 @@ export const TheatersTable = () => {
                 </TableCell>
                 <TableCell>
                   <div className="flex space-x-2">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => navigate(`/admin/theater/${theater.id}/pricing`)}
+                      className="hover:bg-primary/10"
+                      title="Manage Seat Pricing"
+                    >
+                      <Settings className="w-4 h-4" />
+                    </Button>
                     <Button
                       variant="ghost"
                       size="icon"
