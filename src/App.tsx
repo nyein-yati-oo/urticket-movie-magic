@@ -10,6 +10,10 @@ import { AddFoodPage } from "./pages/AddFoodPage";
 import { AddShowtimePage } from "./pages/AddShowtimePage";
 import { TheaterSeatPricingPage } from "./pages/TheaterSeatPricingPage";
 import { AdminDashboard } from "./pages/AdminDashboard";
+import { EditMoviePage } from "./pages/EditMoviePage";
+import { EditFoodPage } from "./pages/EditFoodPage";
+import { EditShowtimePage } from "./pages/EditShowtimePage";
+import { AddAdminPage } from "./pages/AddAdminPage";
 
 const queryClient = new QueryClient();
 
@@ -26,6 +30,10 @@ const App = () => (
           <Route path="/add-food" element={<AddFoodPage />} />
           <Route path="/add-showtime" element={<AddShowtimePage />} />
           <Route path="/admin/theater/:theaterId/pricing" element={<TheaterSeatPricingPage />} />
+          <Route path="/edit-movie/:id" element={<EditMoviePage />} />
+          <Route path="/edit-food/:id" element={<EditFoodPage />} />
+          <Route path="/edit-showtime/:id" element={<EditShowtimePage />} />
+          <Route path="/add-admin" element={<AddAdminPage />} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
         </Routes>

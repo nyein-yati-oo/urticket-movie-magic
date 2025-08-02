@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { Sidebar } from "@/components/navigation/Sidebar";
 import { DashboardStats } from "@/components/dashboard/DashboardStats";
 import { DashboardCharts } from "@/components/dashboard/DashboardCharts";
@@ -8,9 +9,10 @@ import { ShowtimesTable } from "@/components/admin/ShowtimesTable";
 import { TheatersTable } from "@/components/admin/TheatersTable";
 import { BookingsTable } from "@/components/admin/BookingsTable";
 import { Button } from "@/components/ui/button";
-import { Bell, Search } from "lucide-react";
+import { Bell, Search, Plus } from "lucide-react";
 
 export const AdminDashboard = () => {
+  const navigate = useNavigate();
   const [currentPage, setCurrentPage] = useState("dashboard");
 
   const renderContent = () => {
@@ -29,8 +31,15 @@ export const AdminDashboard = () => {
       default:
         return (
           <div className="space-y-8">
-            <div>
+            <div className="flex items-center justify-between">
               <h1 className="text-2xl font-bold text-foreground mb-2">Hi, Welcome back</h1>
+              <Button
+                onClick={() => navigate("/add-admin")}
+                className="bg-gradient-accent text-background hover:opacity-90"
+              >
+                <Plus className="w-4 h-4 mr-2" />
+                Add New Admin
+              </Button>
             </div>
             <DashboardStats />
             <DashboardCharts />
