@@ -150,7 +150,10 @@ export const BookingPage = ({ movieId }: BookingPageProps) => {
           <div className="flex items-center mb-6">
           <ArrowLeft 
             className="w-6 h-6 text-foreground mr-4 cursor-pointer" 
-            onClick={() => navigate('/')}
+            onClick={() => {
+              console.log('Back arrow clicked');
+              navigate('/');
+            }}
           />
             <h1 className="text-xl font-bold text-foreground">{movie.cinema}</h1>
           </div>
@@ -257,7 +260,14 @@ export const BookingPage = ({ movieId }: BookingPageProps) => {
         <div className="flex items-center mb-6">
           <ArrowLeft 
             className="w-6 h-6 text-foreground mr-4 cursor-pointer" 
-            onClick={() => step === 'seats' ? setStep('cinema') : navigate('/')}
+            onClick={() => {
+              console.log('Back arrow clicked - seats step');
+              if (step === 'seats') {
+                setStep('cinema');
+              } else {
+                navigate('/');
+              }
+            }}
           />
           <h1 className="text-xl font-bold text-foreground">{movie.cinema}</h1>
         </div>
