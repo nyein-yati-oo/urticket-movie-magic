@@ -94,8 +94,8 @@ export const TheatersTable = () => {
   ]);
   
   const [searchTerm, setSearchTerm] = useState("");
-  const [statusFilter, setStatusFilter] = useState("");
-  const [locationFilter, setLocationFilter] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [locationFilter, setLocationFilter] = useState("all");
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [editingTheater, setEditingTheater] = useState<Theater | null>(null);
 
@@ -119,8 +119,8 @@ export const TheatersTable = () => {
   const filteredTheaters = theaters.filter(theater => {
     const matchesSearch = theater.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
                          theater.location.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesStatus = !statusFilter || theater.status === statusFilter;
-    const matchesLocation = !locationFilter || theater.location === locationFilter;
+    const matchesStatus = statusFilter === "all" || theater.status === statusFilter;
+    const matchesLocation = locationFilter === "all" || theater.location === locationFilter;
     
     return matchesSearch && matchesStatus && matchesLocation;
   });
@@ -376,7 +376,7 @@ export const TheatersTable = () => {
                 <SelectValue placeholder="All Status" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="">All Status</SelectItem>
+                <SelectItem value="all">All Status</SelectItem>
                 <SelectItem value="Active">Active</SelectItem>
                 <SelectItem value="Maintenance">Maintenance</SelectItem>
                 <SelectItem value="Inactive">Inactive</SelectItem>
@@ -391,7 +391,7 @@ export const TheatersTable = () => {
                 <SelectValue placeholder="All Locations" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="">All Locations</SelectItem>
+                <SelectItem value="all">All Locations</SelectItem>
                 {uniqueLocations.map(location => (
                   <SelectItem key={location} value={location}>{location}</SelectItem>
                 ))}
