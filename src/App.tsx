@@ -9,6 +9,7 @@ import { AddMoviePage } from "./pages/AddMoviePage";
 import { AddFoodPage } from "./pages/AddFoodPage";
 import { AddShowtimePage } from "./pages/AddShowtimePage";
 import { TheaterSeatPricingPage } from "./pages/TheaterSeatPricingPage";
+import { AdminDashboard } from "./pages/AdminDashboard";
 
 const queryClient = new QueryClient();
 
@@ -20,6 +21,7 @@ const App = () => (
       <BrowserRouter>
         <Routes>
           <Route path="/" element={<Index />} />
+          <Route path="/admin" element={<AdminDashboard />} />
           <Route path="/add-movie" element={<AddMoviePage />} />
           <Route path="/add-food" element={<AddFoodPage />} />
           <Route path="/add-showtime" element={<AddShowtimePage />} />
