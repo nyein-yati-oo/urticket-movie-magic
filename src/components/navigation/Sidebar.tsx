@@ -30,12 +30,10 @@ export const Sidebar = ({ currentPage, onPageChange }: SidebarProps) => {
       {/* Logo */}
       <div className="p-6 border-b border-border/50">
         <div className="flex items-center space-x-3">
-          <img 
-            src="/lovable-uploads/e55a120c-4e3c-4518-9fdb-724388e0d156.png" 
-            alt="CELESTIX Logo" 
-            className="w-8 h-8 object-contain"
-          />
-          <span className="text-xl font-bold gradient-text">CELESTIX</span>
+          <div className="w-8 h-8 bg-gradient-accent rounded-lg flex items-center justify-center">
+            <span className="text-background font-bold text-lg">U</span>
+          </div>
+          <span className="text-xl font-bold gradient-text">UR TICKET</span>
         </div>
       </div>
 
