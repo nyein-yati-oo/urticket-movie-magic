@@ -77,16 +77,14 @@ const Index = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-cinema wave-section">
+    <div className="min-h-screen bg-gradient-cinema">
       <Header 
         currentPage={currentPage}
         onPageChange={handlePageChange}
         onAuthClick={() => setIsAuthenticated(false)}
         isAuthenticated={isAuthenticated}
       />
-      <div className="relative z-10">
-        {renderPage()}
-      </div>
+      {renderPage()}
     </div>
   );
 };

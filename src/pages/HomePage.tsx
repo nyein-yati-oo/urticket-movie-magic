@@ -96,11 +96,15 @@ export const HomePage = ({ onPageChange, isAuthenticated }: HomePageProps) => {
   ];
 
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen bg-gradient-cinema">
       {/* Hero Section */}
-      <section className="relative h-[70vh] overflow-hidden wave-section">
+      <section className="relative h-[70vh] overflow-hidden">
         <div className="absolute inset-0">
-          <div className="w-full h-full bg-gradient-to-br from-primary/20 to-accent/10" />
+          <img
+            src="/lovable-uploads/hero-bg.jpg"
+            alt="Hero Background"
+            className="w-full h-full object-cover"
+          />
           <div className="absolute inset-0 bg-gradient-to-t from-background via-background/50 to-transparent" />
         </div>
         
@@ -109,17 +113,17 @@ export const HomePage = ({ onPageChange, isAuthenticated }: HomePageProps) => {
             <div className="space-y-2">
               <div className="flex items-center space-x-2">
                 {featuredMovie.genres.map((genre) => (
-                  <Badge key={genre} variant="secondary" className="organic-card">{genre}</Badge>
+                  <Badge key={genre} variant="secondary">{genre}</Badge>
                 ))}
               </div>
               <h1 className="text-5xl font-bold text-foreground">{featuredMovie.title}</h1>
             </div>
             
-            <p className="text-lg text-foreground/80 max-w-xl">
+            <p className="text-lg text-muted-foreground max-w-xl">
               {featuredMovie.description}
             </p>
             
-            <div className="flex items-center space-x-6 text-sm text-foreground/70">
+            <div className="flex items-center space-x-6 text-sm text-muted-foreground">
               <div className="flex items-center space-x-2">
                 <Clock className="w-4 h-4" />
                 <span>{featuredMovie.duration}</span>
@@ -133,7 +137,7 @@ export const HomePage = ({ onPageChange, isAuthenticated }: HomePageProps) => {
             <div className="flex items-center space-x-4">
               <Button 
                 size="lg" 
-                className="organic-card bg-gradient-accent hover:shadow-glow border-0"
+                className="bg-gradient-accent hover:shadow-glow"
                 onClick={() => window.open('https://www.youtube.com/watch?v=nt86yKkdeLU', '_blank')}
               >
                 <Play className="w-5 h-5 mr-2" />
@@ -142,7 +146,6 @@ export const HomePage = ({ onPageChange, isAuthenticated }: HomePageProps) => {
               <Button 
                 size="lg" 
                 variant="outline"
-                className="organic-card border-primary/30"
                 onClick={() => onPageChange("booking", featuredMovie.id)}
               >
                 Book Tickets
@@ -152,11 +155,11 @@ export const HomePage = ({ onPageChange, isAuthenticated }: HomePageProps) => {
         </div>
       </section>
 
-      <div className="container mx-auto px-4 py-12 space-y-16">
+      <div className="container mx-auto px-4 py-12 space-y-12">
         {/* Movies Section */}
-        <section className="space-y-8 wave-section">
+        <section className="space-y-6">
           <div className="flex items-center justify-between">
-            <h2 className="text-3xl font-bold text-foreground">Movies</h2>
+            <h2 className="text-2xl font-bold text-foreground">Movies</h2>
             <div className="flex space-x-2">
               {categories.map((category) => (
                 <Button
@@ -169,7 +172,7 @@ export const HomePage = ({ onPageChange, isAuthenticated }: HomePageProps) => {
                       setSelectedCategory(category.id);
                     }
                   }}
-                  className={selectedCategory === category.id ? "organic-card bg-primary" : "organic-card"}
+                  className={selectedCategory === category.id ? "bg-primary" : ""}
                 >
                   {category.label}
                 </Button>
@@ -177,37 +180,35 @@ export const HomePage = ({ onPageChange, isAuthenticated }: HomePageProps) => {
             </div>
           </div>
           
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
             {movies.map((movie) => (
-              <div key={movie.id} className="organic-card">
-                <MovieCard
-                  movie={movie}
-                  onBookTicket={(id) => onPageChange("booking", id)}
-                  onViewDetails={(id) => onPageChange("details", id)}
-                />
-              </div>
+              <MovieCard
+                key={movie.id}
+                movie={movie}
+                onBookTicket={(id) => onPageChange("booking", id)}
+                onViewDetails={(id) => onPageChange("details", id)}
+              />
             ))}
           </div>
         </section>
 
         {/* Showtimes Section */}
-        <section className="space-y-8 wave-section">
-          <h2 className="text-3xl font-bold text-foreground">Showtime Schedules</h2>
-          <div className="space-y-6">
+        <section className="space-y-6">
+          <h2 className="text-2xl font-bold text-foreground">Showtime Schedules</h2>
+          <div className="space-y-4">
             {schedules.map((schedule, index) => (
-              <div key={index} className="organic-card p-6">
+              <div key={index} className="bg-card/50 border border-border/50 rounded-lg p-4">
                 <div className="flex items-center justify-between">
                   <div>
-                    <h3 className="font-semibold text-foreground text-lg">{schedule.cinema}</h3>
-                    <p className="text-foreground/70">{schedule.movie}</p>
+                    <h3 className="font-semibold text-foreground">{schedule.cinema}</h3>
+                    <p className="text-sm text-muted-foreground">{schedule.movie}</p>
                   </div>
-                  <div className="flex items-center space-x-3">
+                  <div className="flex items-center space-x-2">
                     {schedule.times.map((time) => (
                       <Button 
                         key={time} 
                         variant="outline" 
                         size="sm"
-                        className="organic-card border-primary/30"
                         onClick={() => onPageChange("booking", "1")}
                       >
                         {time}
