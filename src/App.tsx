@@ -14,6 +14,7 @@ import { EditMoviePage } from "./pages/EditMoviePage";
 import { EditFoodPage } from "./pages/EditFoodPage";
 import { EditShowtimePage } from "./pages/EditShowtimePage";
 import { AddAdminPage } from "./pages/AddAdminPage";
+import { EditProfilePage } from "./pages/EditProfilePage";
 
 const queryClient = new QueryClient();
 
@@ -34,6 +35,7 @@ const App = () => (
           <Route path="/edit-food/:id" element={<EditFoodPage />} />
           <Route path="/edit-showtime/:id" element={<EditShowtimePage />} />
           <Route path="/add-admin" element={<AddAdminPage />} />
+          <Route path="/edit-profile" element={<EditProfilePage />} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
         </Routes>

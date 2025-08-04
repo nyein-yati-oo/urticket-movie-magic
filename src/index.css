@@ -6,27 +6,27 @@
 
 @layer base {
   :root {
-    /* Clexitix Dark Cinema Theme */
-    --background: 220 25% 8%;
-    --foreground: 210 40% 98%;
+    /* CELESTIX Dark Cinema Theme */
+    --background: 260 25% 8%;
+    --foreground: 270 40% 98%;
 
-    --card: 220 30% 12%;
-    --card-foreground: 210 40% 98%;
+    --card: 260 30% 12%;
+    --card-foreground: 270 40% 98%;
 
-    --popover: 220 30% 12%;
-    --popover-foreground: 210 40% 98%;
+    --popover: 260 30% 12%;
+    --popover-foreground: 270 40% 98%;
 
-    --primary: 14 88% 58%;
-    --primary-foreground: 220 25% 8%;
+    --primary: 265 85% 65%;
+    --primary-foreground: 260 25% 8%;
 
-    --secondary: 220 30% 15%;
-    --secondary-foreground: 210 40% 98%;
+    --secondary: 260 30% 15%;
+    --secondary-foreground: 270 40% 98%;
 
-    --muted: 220 20% 20%;
-    --muted-foreground: 215 20.2% 65.1%;
+    --muted: 260 20% 20%;
+    --muted-foreground: 265 20.2% 65.1%;
 
-    --accent: 14 88% 58%;
-    --accent-foreground: 220 25% 8%;
+    --accent: 265 85% 65%;
+    --accent-foreground: 260 25% 8%;
 
     --success: 142 72% 29%;
     --success-foreground: 210 40% 98%;
@@ -34,22 +34,22 @@
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 210 40% 98%;
 
-    --border: 220 30% 25%;
-    --input: 220 30% 18%;
-    --ring: 14 88% 58%;
+    --border: 260 30% 25%;
+    --input: 260 30% 18%;
+    --ring: 265 85% 65%;
 
     --radius: 0.75rem;
 
     /* Cinema gradients */
-    --gradient-primary: linear-gradient(135deg, hsl(220 25% 8%), hsl(220 30% 12%));
-    --gradient-card: linear-gradient(145deg, hsl(220 30% 12% / 0.8), hsl(220 25% 8% / 0.9));
-    --gradient-accent: linear-gradient(135deg, hsl(14 88% 58%), hsl(14 78% 48%));
-    --gradient-cinema: linear-gradient(180deg, hsl(220 25% 8%) 0%, hsl(220 30% 15%) 100%);
+    --gradient-primary: linear-gradient(135deg, hsl(260 25% 8%), hsl(260 30% 12%));
+    --gradient-card: linear-gradient(145deg, hsl(260 30% 12% / 0.8), hsl(260 25% 8% / 0.9));
+    --gradient-accent: linear-gradient(135deg, hsl(265 85% 65%), hsl(265 75% 55%));
+    --gradient-cinema: linear-gradient(180deg, hsl(260 25% 8%) 0%, hsl(260 30% 15%) 100%);
     
     /* Movie platform shadows */
-    --shadow-glow: 0 0 40px hsl(14 88% 58% / 0.3);
-    --shadow-card: 0 8px 32px hsl(220 25% 8% / 0.5);
-    --shadow-movie: 0 10px 30px -10px hsl(14 88% 58% / 0.2);
+    --shadow-glow: 0 0 40px hsl(265 85% 65% / 0.3);
+    --shadow-card: 0 8px 32px hsl(260 25% 8% / 0.5);
+    --shadow-movie: 0 10px 30px -10px hsl(265 85% 65% / 0.2);
 
     /* Smooth transitions */
     --transition-smooth: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);

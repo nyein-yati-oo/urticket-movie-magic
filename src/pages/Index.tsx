@@ -11,6 +11,7 @@ import { MovieDetailsPage } from "@/pages/MovieDetailsPage";
 import { ProfilePage } from "@/pages/ProfilePage";
 import { FoodComboPage } from "@/pages/FoodComboPage";
 import { ComingSoonPage } from "@/pages/ComingSoonPage";
+import { EditProfilePage } from "@/pages/EditProfilePage";
 
 const Index = () => {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -67,6 +68,8 @@ const Index = () => {
         return <MovieDetailsPage movieId={selectedMovieId} onPageChange={handlePageChange} />;
       case "profile":
         return <ProfilePage />;
+      case "edit-profile":
+        return <EditProfilePage />;
       case "food":
         return <FoodComboPage />;
       case "admin":

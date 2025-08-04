@@ -31,9 +31,9 @@ export const Sidebar = ({ currentPage, onPageChange }: SidebarProps) => {
       <div className="p-6 border-b border-border/50">
         <div className="flex items-center space-x-3">
           <div className="w-8 h-8 bg-gradient-accent rounded-lg flex items-center justify-center">
-            <span className="text-background font-bold text-lg">U</span>
+            <span className="text-background font-bold text-lg">C</span>
           </div>
-          <span className="text-xl font-bold gradient-text">UR TICKET</span>
+          <span className="text-xl font-bold gradient-text">CELESTIX</span>
         </div>
       </div>
 

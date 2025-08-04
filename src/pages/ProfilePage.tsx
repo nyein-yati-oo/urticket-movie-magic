@@ -217,7 +217,10 @@ export const ProfilePage = () => {
                   </div>
                 </div>
                 
-                <Button className="mt-6 bg-gradient-accent hover:shadow-glow">
+                <Button 
+                  className="mt-6 bg-gradient-accent hover:shadow-glow"
+                  onClick={() => window.location.href = '/edit-profile'}
+                >
                   Edit Profile
                 </Button>
               </Card>
