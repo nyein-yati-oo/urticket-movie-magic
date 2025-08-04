@@ -40,10 +40,12 @@ export const Header = ({ currentPage, onPageChange, onAuthClick, isAuthenticated
       <div className="container mx-auto px-4 h-16 flex items-center justify-between">
         {/* Logo */}
         <div className="flex items-center space-x-3">
-          <div className="w-10 h-10 bg-gradient-accent rounded-lg flex items-center justify-center">
-            <Film className="w-6 h-6 text-background" />
-          </div>
-          <span className="text-xl font-bold gradient-text">CLEXITIX</span>
+          <img 
+            src="/lovable-uploads/5a0d4dae-2a54-4827-8960-8fe4f889a56e.png" 
+            alt="CELESTIX Logo" 
+            className="w-10 h-10 object-contain"
+          />
+          <span className="text-xl font-bold gradient-text">CELESTIX</span>
         </div>
 
         {/* Navigation */}
