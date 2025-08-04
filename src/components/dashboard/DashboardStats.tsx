@@ -1,5 +1,5 @@
 import { Card } from "@/components/ui/card";
-import { Users, Film, Calendar, ShoppingCart } from "lucide-react";
+import { Users, Film, Calendar, ShoppingCart, Shield } from "lucide-react";
 
 const stats = [
   {
@@ -19,6 +19,12 @@ const stats = [
     value: "2.41k",
     icon: Calendar,
     color: "bg-pink-500",
+  },
+  {
+    label: "TOTAL ADMIN",
+    value: "15",
+    icon: Shield,
+    color: "bg-green-500",
   },
   {
     label: "TOTAL RESERVATION",

@@ -2,7 +2,6 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Sidebar } from "@/components/navigation/Sidebar";
 import { DashboardStats } from "@/components/dashboard/DashboardStats";
-import { DashboardCharts } from "@/components/dashboard/DashboardCharts";
 import { MoviesTable } from "@/components/movies/MoviesTable";
 import { FoodTable } from "@/components/admin/FoodTable";
 import { ShowtimesTable } from "@/components/admin/ShowtimesTable";
@@ -42,7 +41,6 @@ export const AdminDashboard = () => {
               </Button>
             </div>
             <DashboardStats />
-            <DashboardCharts />
           </div>
         );
     }
