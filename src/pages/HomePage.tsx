@@ -21,12 +21,12 @@ export const HomePage = ({ onPageChange, isAuthenticated }: HomePageProps) => {
     id: "1",
     title: "Black Widow",
     description: "Natasha Romanoff confronts the darker parts of her ledger when a dangerous conspiracy with ties to her past arises.",
-    image: "/lovable-uploads/movie-hero.jpg",
-    duration: "134 minutes",
+    image: "/blackwidow.jpg",
+    duration: "2h 14m",
     rating: 8.5,
     genres: ["Action", "Adventure", "Sci-Fi"],
     releaseDate: "2021",
-    trailer: "#"
+    trailer: "https://youtu.be/ybji16u608U?si=NlEMQIbQspRuHbVU"
   };
 
   const movies = [
@@ -138,7 +138,7 @@ export const HomePage = ({ onPageChange, isAuthenticated }: HomePageProps) => {
               <Button 
                 size="lg" 
                 className="bg-gradient-accent hover:shadow-glow"
-                onClick={() => window.open('https://www.youtube.com/watch?v=nt86yKkdeLU', '_blank')}
+                onClick={() => window.open(featuredMovie.trailer, '_blank')}
               >
                 <Play className="w-5 h-5 mr-2" />
                 🎬 Watch Trailer
