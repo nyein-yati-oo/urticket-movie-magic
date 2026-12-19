@@ -26,7 +26,7 @@ import com.urticket.email.EmailSender;
  */
 @SpringBootTest
 @AutoConfigureMockMvc
-@ActiveProfiles("test")
+@ActiveProfiles({"dev", "test"})
 @org.springframework.context.annotation.Import(IntegrationTestBase.TestDatabaseConfig.class)
 public abstract class IntegrationTestBase {
 

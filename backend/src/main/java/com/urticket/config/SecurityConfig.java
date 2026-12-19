@@ -8,6 +8,8 @@ import javax.crypto.spec.SecretKeySpec;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.env.Environment;
+import org.springframework.core.env.Profiles;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -72,10 +74,14 @@ public class SecurityConfig {
     }
 
     @Bean
-    SecretKey jwtSecretKey(AppProperties props) {
-        byte[] bytes = props.jwt().secret().getBytes(StandardCharsets.UTF_8);
-        if (bytes.length < 32) {
-            throw new IllegalStateException("app.jwt.secret must be at least 32 bytes");
+    SecretKey jwtSecretKey(AppProperties props, Environment env) {
+        String secret = props.jwt().secret() == null ? "" : props.jwt().secret();
+        byte[] bytes = secret.getBytes(StandardCharsets.UTF_8);
+        boolean isPublic = secret.startsWith("change-me") && !env.acceptsProfiles(Profiles.of("dev"));
+        if (bytes.length < 32 || isPublic) {
+            throw new UnsafeConfigException(
+                    "Login tokens need a secret key. With a missing or public one, anyone could log in as an admin.",
+                    "Set JWT_SECRET to at least 32 random characters, for example from: openssl rand -base64 48");
         }
         return new SecretKeySpec(bytes, "HmacSHA256");
     }

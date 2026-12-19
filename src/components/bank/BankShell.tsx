@@ -1,5 +1,6 @@
 import { type ReactNode } from "react";
 import { Landmark, Lock, FlaskConical } from "lucide-react";
+import { useBankTestMode } from "@/hooks/use-bank-test-mode";
 import { BANK_DEMO_ACCOUNTS, BANK_DEMO_PIN } from "@/lib/api";
 
 /**
@@ -25,8 +26,8 @@ export const BankShell = ({ children, subtitle = "Secure payment" }: { children:
   </div>
 );
 
-/** List of demo accounts with a button to fill the phone field. */
-export const DemoAccounts = ({ onPick }: { onPick: (phone: string) => void }) => (
+/** List of demo accounts with a button to fill the phone field. Shown in test mode only. */
+export const DemoAccounts = ({ onPick }: { onPick: (phone: string) => void }) => useBankTestMode() && (
   <details className="rounded-xl border border-dashed border-slate-300 bg-white/60 p-3 text-sm">
     <summary className="cursor-pointer font-medium text-slate-700">Test accounts (PIN {BANK_DEMO_PIN})</summary>
     <ul className="mt-2 space-y-1.5">
@@ -46,14 +47,17 @@ export const DemoAccounts = ({ onPick }: { onPick: (phone: string) => void }) =>
  * 6-digit PIN entry: a real password field (works with the keyboard, screen readers and
  * password managers) plus an on-screen keypad like a banking app.
  */
-export const PinPad = ({ value, onChange, id = "pin" }: { value: string; onChange: (v: string) => void; id?: string }) => {
+export const PinPad = ({ value, onChange, id = "pin", label = "6-digit PIN", autoFocus = false }: {
+  value: string; onChange: (v: string) => void; id?: string; label?: string; autoFocus?: boolean;
+}) => {
   const press = (d: string) => value.length < 6 && onChange(value + d);
   return (
     <div className="space-y-3">
-      <label htmlFor={id} className="block text-sm font-medium text-slate-700">6-digit PIN</label>
+      <label htmlFor={id} className="block text-sm font-medium text-slate-700">{label}</label>
       <input
         id={id}
         type="password"
+        autoFocus={autoFocus}
         inputMode="numeric"
         autoComplete="off"
         pattern="\d{6}"

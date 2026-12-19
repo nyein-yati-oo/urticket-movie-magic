@@ -9,6 +9,7 @@ import { ShowtimesTable } from "@/components/admin/ShowtimesTable";
 import { TheatersTable } from "@/components/admin/TheatersTable";
 import { BookingsTable } from "@/components/admin/BookingsTable";
 import { PromosTable } from "@/components/admin/PromosTable";
+import { BankTable } from "@/components/admin/BankTable";
 import { CheckInScanner } from "@/components/admin/CheckInScanner";
 import { SWAGGER_URL } from "@/lib/api";
 import { Button } from "@/components/ui/button";
@@ -40,6 +41,8 @@ export const AdminDashboard = () => {
         return <CheckInScanner />;
       case "promos":
         return <PromosTable />;
+      case "bank":
+        return <BankTable />;
       case "dashboard":
       default:
         return (
@@ -65,7 +68,7 @@ export const AdminDashboard = () => {
       <div className="flex">
         <Sidebar currentPage={currentPage} onPageChange={setCurrentPage} />
         
-        <div className="flex-1 flex flex-col">
+        <div className="flex-1 min-w-0 flex flex-col">
           {/* Top Bar */}
           <header className="h-16 border-b border-border/50 bg-secondary/20 backdrop-blur-xl flex items-center justify-between px-6">
             <span className="text-sm text-muted-foreground">Signed in as {user?.email}</span>

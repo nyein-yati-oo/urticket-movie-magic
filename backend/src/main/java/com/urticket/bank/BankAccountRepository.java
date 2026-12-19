@@ -11,12 +11,16 @@ import jakarta.persistence.LockModeType;
 
 public interface BankAccountRepository extends JpaRepository<BankAccount, Long> {
 
-    Optional<BankAccount> findByPhone(String phone);
-
     Optional<BankAccount> findFirstByType(BankAccount.Type type);
 
-    /** Row lock, so two payments can't spend the same money at once. */
+    Optional<BankAccount> findByPhoneAndType(String phone, BankAccount.Type type);
+
+    boolean existsByPhone(String phone);
+
+    boolean existsByAccountNo(String accountNo);
+
+    /** Loads and locks in one step, so the balance and PIN counter can't be out of date. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("select a from BankAccount a where a.id = :id")
-    Optional<BankAccount> lockById(@Param("id") Long id);
+    @Query("select a from BankAccount a where a.phone = :phone")
+    Optional<BankAccount> lockByPhone(@Param("phone") String phone);
 }

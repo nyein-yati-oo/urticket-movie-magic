@@ -6,3 +6,8 @@ spring:
   flyway:
     # Tests wipe and rebuild the test database on startup (see TestDatabaseConfig).
     clean-disabled: false
+
+app:
+  # All tests share one address. SecureModeTest turns the limits back on.
+  rate-limit:
+    enabled: false

@@ -102,4 +102,5 @@ public class BankPayment {
     public Instant getCreatedAt() { return createdAt; }
     public Instant getExpiresAt() { return expiresAt; }
     public Instant getPaidAt() { return paidAt; }
+    public Instant getRefundedAt() { return refundedAt; }
 }

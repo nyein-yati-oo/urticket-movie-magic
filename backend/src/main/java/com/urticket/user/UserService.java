@@ -1,5 +1,7 @@
 package com.urticket.user;
 
+import java.util.UUID;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -19,11 +21,13 @@ public class UserService {
     private final UserRepository users;
     private final PasswordEncoder passwordEncoder;
     private final TokenService tokens;
+    private final String unknownUserHash;
 
     public UserService(UserRepository users, PasswordEncoder passwordEncoder, TokenService tokens) {
         this.users = users;
         this.passwordEncoder = passwordEncoder;
         this.tokens = tokens;
+        this.unknownUserHash = passwordEncoder.encode(UUID.randomUUID().toString());
     }
 
     @Transactional
@@ -44,10 +48,10 @@ public class UserService {
 
     @Transactional(readOnly = true)
     public AuthResponse login(LoginRequest req) {
-        User user = users.findByEmailIgnoreCase(req.email().trim())
-                .filter(u -> passwordEncoder.matches(req.password(), u.getPasswordHash()))
-                // Same message for "no such email" and "wrong password", so emails can't be probed.
-                .orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "Invalid email or password"));
+        User user = users.findByEmailIgnoreCase(req.email().trim()).orElse(null);
+        // Same message and same time taken for "no such email" and "wrong password", so emails can't be probed.
+        boolean ok = passwordEncoder.matches(req.password(), user == null ? unknownUserHash : user.getPasswordHash());
+        if (user == null || !ok) throw new ApiException(HttpStatus.UNAUTHORIZED, "Invalid email or password");
         return authResponse(user);
     }
 

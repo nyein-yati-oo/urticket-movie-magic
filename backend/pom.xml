@@ -19,6 +19,8 @@
 
     <properties>
         <java.version>21</java.version>
+        <!-- "mvn spring-boot:run" uses application-dev.yml. The packaged jar does not. -->
+        <spring-boot.run.profiles>dev</spring-boot.run.profiles>
     </properties>
 
     <dependencies>

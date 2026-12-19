@@ -78,6 +78,10 @@ public class BankAccount {
         lockedUntil = null;
     }
 
+    void changePin(String newPinHash) {
+        pinHash = newPinHash;
+    }
+
     void debit(BigDecimal amount) {
         if (balance.compareTo(amount) < 0) throw new IllegalStateException("insufficient funds");
         balance = balance.subtract(amount);

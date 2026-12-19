@@ -175,6 +175,9 @@ export const BankPayPage = () => {
           )}
         </form>
 
+        <p className="text-center text-sm text-slate-600">
+          No UrBank account? <a href="/bank?open=1" target="_blank" rel="noopener" className="text-teal-700 font-semibold hover:underline">Open one in a new tab</a>
+        </p>
         <DemoAccounts onPick={setPhone} />
         <p className="text-center text-xs text-slate-500">Payment reference <span className="font-mono">{payment.reference}</span></p>
       </div>

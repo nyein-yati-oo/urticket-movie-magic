@@ -10,7 +10,8 @@ import {
   User,
   Building,
   ScanLine,
-  Tag
+  Tag,
+  Landmark
 } from "lucide-react";
 
 interface SidebarProps {
@@ -27,6 +28,7 @@ const menuItems = [
   { id: "bookings", label: "Bookings", icon: Newspaper },
   { id: "checkin", label: "Check-in", icon: ScanLine },
   { id: "promos", label: "Promo codes", icon: Tag },
+  { id: "bank", label: "Bank", icon: Landmark },
 ];
 
 export const Sidebar = ({ currentPage, onPageChange }: SidebarProps) => {

@@ -28,8 +28,49 @@ food items, showtimes for the next 3 days). An admin account is created too:
 |------------------------|---------------|
 | `admin@urticket.local` | `Admin@12345` |
 
-Change it with `ADMIN_EMAIL` / `ADMIN_PASSWORD`, and set your own `JWT_SECRET`
-(32+ characters) before deploying anywhere.
+This password works only in the `dev` profile, which `mvn spring-boot:run` turns on by itself. If you
+start the app from your IDE, set `SPRING_PROFILES_ACTIVE=dev` in its run settings.
+
+### Going online
+
+Run the packaged app **without** the `dev` profile:
+
+```bash
+mvn package
+java -jar target/urticket-backend-0.1.0.jar
+```
+
+It won't start until you set these environment variables:
+
+| Variable | |
+|---|---|
+| `JWT_SECRET` | 32+ random characters, e.g. from `openssl rand -base64 48` |
+| `ADMIN_PASSWORD` | 12+ characters, for the first admin. It also replaces the default password if your database still has it |
+| `DB_PASSWORD` | your database's password (and `DB_URL`, `DB_USERNAME`) |
+
+Also set `CORS_ORIGINS` and `FRONTEND_URL` to your website's address, set the email settings below
+(without them, password-reset emails aren't sent), and serve everything over **HTTPS**.
+
+**Behind a proxy** (nginx, a hosting platform, …) also set `SERVER_FORWARD_HEADERS_STRATEGY=native`, or all
+visitors seem to share one address and block each other. Don't set it without a proxy: visitors
+could then fake their address.
+
+**UrBank online:** demo accounts and free top-ups are off, so customers have no way to put money in
+UrBank, and can only get tickets that cost 0 KS. To sell tickets, connect a real payment provider. To
+show the site as a demo, set `URBANK_TEST_MODE=true`. Anyone can then get tickets with pretend money.
+
+### Limits on attempts
+
+| What | Limit |
+|---|---|
+| Wrong passwords for one email, from one address | 5 in 15 minutes |
+| Wrong passwords, from one address | 30 in 15 minutes |
+| Wrong PINs, from one address | 30 in 15 minutes (and 3 per bank account, see below) |
+| Sign-ups / password resets / new bank accounts, from one address | 20 / 20 / 10 per hour |
+| Bank recipient lookups, from one address | 60 per hour |
+
+Over the limit the answer is `429`. Counts are kept in memory: they reset when the app restarts, and
+each server counts on its own if you run several.
 
 ### Tests
 
@@ -37,11 +78,12 @@ Change it with `ADMIN_EMAIL` / `ADMIN_PASSWORD`, and set your own `JWT_SECRET`
 mvn test
 ```
 
-The 20 integration tests start the whole app against the real `urticket_test` database,
+The 33 tests start the whole app against the real `urticket_test` database,
 covering login, permissions, pricing, showtime overlap, the full booking/cancel flow,
-12 users racing for the same seat (exactly one wins), QR tickets and check-in, emails,
+12 users racing for the same seat (exactly one wins), 8 payments at the same moment, QR tickets and check-in, emails,
 password reset, reviews, promo codes, the loyalty reward, and UrBank (paying, refunds,
-cancelling at the bank, seat holds expiring, not enough money, PIN lockout, top-ups).
+cancelling at the bank, seat holds expiring, not enough money, PIN lockout, top-ups, opening
+accounts, transfers, changing the PIN, the admin payments list, and the safe online settings).
 
 ### Paying with UrBank (TEST MODE)
 
@@ -58,7 +100,7 @@ adapter can replace it later without touching the booking code.
    Cancelled at the bank? The booking is `CANCELLED` / `VOIDED`.
 5. Cancelling a paid booking **refunds** the money to the customer's UrBank account.
 
-Demo accounts (created on first start, PIN `123456` for all):
+Demo accounts (test mode only, created on first start, PIN `123456` for all):
 
 | Phone | Name | Test money |
 |---|---|---|
@@ -66,18 +108,27 @@ Demo accounts (created on first start, PIN `123456` for all):
 | `09222222222` | Mya Mya | 10,000 KS (to see "not enough money") |
 | `09333333333` | Kyaw Kyaw | 2,000,000 KS |
 
-Three wrong PINs lock an account for 5 minutes. Online banking at `/bank` shows the balance and
-statement, and has an "Add 100,000 KS test money" button.
+Three wrong PINs lock an account for 5 minutes. Online banking at `/bank` lets anyone open an
+account (it starts empty), and shows the balance and statement, with buttons to send money, change
+the PIN and add 100,000 KS test money. Easy PINs (`111111`, `123456`, `654321`) are refused for new
+accounts. Phone numbers aren't verified, because that needs an SMS provider.
 
 | | Method & path | Notes |
 |---|---|---|
+| 🌐 | `GET /api/bank/config` | `{testMode}` |
 | 🌐 | `GET /api/bank/payments/{ref}` | Amount, merchant, status, seconds left |
 | 🌐 | `POST /api/bank/payments/{ref}/pay` | `{phone, pin}` → receipt. 400 wrong PIN, 402 not enough money, 409 already paid, 410 expired/cancelled, 423 locked |
 | 🌐 | `POST /api/bank/payments/{ref}/cancel` | Customer cancels at the bank |
 | 🌐 | `POST /api/bank/account` | `{phone, pin}` → balance + last 50 transactions |
-| 🌐 | `POST /api/bank/account/top-up` | `{phone, pin, amount}` (TEST MODE, max 1,000,000) |
+| 🌐 | `POST /api/bank/account/top-up` | `{phone, pin, amount}` (max 1,000,000; 403 unless test mode is on) |
+| 🌐 | `POST /api/bank/accounts` | `{name, phone, pin}`: opens an account. 409 if the phone already has one |
+| 🌐 | `POST /api/bank/account/change-pin` | `{phone, pin, newPin}` |
+| 🌐 | `POST /api/bank/account/recipient` | `{phone, pin, toPhone}` → partly hidden name, to check before sending |
+| 🌐 | `POST /api/bank/account/transfer` | `{phone, pin, toPhone, amount, note?, requestId}`. `requestId` is a new UUID per transfer; repeating it can't send twice |
+| 🔑 | `GET /api/admin/bank/summary` | Balance, paid, refunded and waiting totals |
+| 🔑 | `GET /api/admin/bank/payments?status=&q=&page=0&size=20` | Every payment, newest first. To refund one, cancel its booking |
 
-Money safety: account rows are locked in id order before moving money (no deadlocks), the payment
+Money safety: account rows are locked and re-read before moving money, customer first and merchant last (no lost updates, no deadlocks), the payment
 row is locked before paying/cancelling/expiring/refunding (no double payments), and the database
 refuses a negative balance (`CHECK (balance >= 0)`).
 
@@ -89,7 +140,8 @@ click **Authorize**, paste it, and you can try every endpoint from the browser.
 ### Email
 
 Without settings, emails (booking confirmations, password-reset links) are **printed to the
-backend log**, so you can test everything locally. To send real email, set:
+backend log** in the `dev` profile, so you can test everything locally. Elsewhere they are not sent
+or printed, because a reset link is a secret. To send real email, set:
 
 | Variable | Example (Gmail) |
 |---|---|
@@ -109,11 +161,13 @@ server never slows down or breaks a booking.
 |---|---|
 | `PORT` | `8081` (the frontend dev server uses 8080) |
 | `DB_URL` | `jdbc:postgresql://localhost:5432/urticket` |
-| `DB_USERNAME` / `DB_PASSWORD` | `urticket` / `urticket` |
-| `JWT_SECRET` | dev-only value, **change it** |
+| `DB_USERNAME` / `DB_PASSWORD` | `urticket` / none (`dev`: `urticket`) |
+| `JWT_SECRET` | none, **required** (`dev`: a public value) |
 | `JWT_EXPIRATION_MINUTES` | `1440` (1 day) |
 | `CORS_ORIGINS` | `http://localhost:8080,http://localhost:5173` |
 | `ADMIN_EMAIL` / `ADMIN_PASSWORD` / `ADMIN_USERNAME` | see above |
+| `URBANK_TEST_MODE` | `false` (`dev`: `true`): demo accounts and free top-ups |
+| `RATE_LIMIT_ENABLED` | `true` |
 | `FRONTEND_URL`, `MAIL_FROM`, `SPRING_MAIL_*` | see Email above |
 | `BOOKING_HOLD_MINUTES` | `10`: how long seats are held while paying |
 
@@ -242,7 +296,7 @@ com.urticket
 ├── email/       EmailSender (SMTP or log), templates, after-commit booking email
 ├── bank/        UrBank (TEST MODE): accounts, payments, transactions, PaymentGateway
 └── admin/       Dashboard stats
-src/main/resources/db/migration/   Flyway SQL: V1 schema, V2 demo data, V3 QR/email/reviews/promos, V4 UrBank
+src/main/resources/db/migration/   Flyway SQL: V1 schema, V2 demo data, V3 QR/email/reviews/promos, V4 UrBank, V5 transfers
 ```
 
 Good things to study for the Java certificate: **records** used for every request/response

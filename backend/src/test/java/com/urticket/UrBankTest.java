@@ -209,6 +209,170 @@ class UrBankTest extends IntegrationTestBase {
         mvc.perform(get("/api/bank/payments/PAY-DOESNOTEXIST")).andExpect(status().isNotFound());
     }
 
+    /** Every simultaneous payment must be charged, and every one must reach the merchant. */
+    @Test
+    void concurrentPaymentsKeepMoneyRight() throws Exception {
+        String token = newCustomerToken();
+        long st = showtime();
+        int n = 8;
+        List<String> refs = new java.util.ArrayList<>();
+        for (int i = 1; i <= n; i++) refs.add(book(token, st, "C" + i).get("paymentReference").asText());
+        String mq = "select balance from bank_account where type='MERCHANT'";
+        BigDecimal m0 = jdbc.queryForObject(mq, BigDecimal.class);
+        BigDecimal p0 = balance(PAYER_PHONE);
+        var pool = java.util.concurrent.Executors.newFixedThreadPool(n);
+        var go = new java.util.concurrent.CountDownLatch(1);
+        List<java.util.concurrent.Future<Integer>> fs = new java.util.ArrayList<>();
+        for (String r : refs) fs.add(pool.submit(() -> { go.await();
+            return mvc.perform(post("/api/bank/payments/" + r + "/pay").contentType(MediaType.APPLICATION_JSON)
+                .content(body(Map.of("phone", PAYER_PHONE, "pin", "123456")))).andReturn().getResponse().getStatus(); }));
+        go.countDown();
+        int ok = 0;
+        for (var f : fs) if (f.get() == 200) ok++;
+        pool.shutdown();
+        assertThat(ok).isEqualTo(n);
+        BigDecimal paid = p0.subtract(balance(PAYER_PHONE));
+        BigDecimal got = jdbc.queryForObject(mq, BigDecimal.class).subtract(m0);
+        assertThat(paid).isEqualByComparingTo(new BigDecimal(12000 * ok));
+        assertThat(got).isEqualByComparingTo(new BigDecimal(12000 * ok));
+    }
+
+    private org.springframework.test.web.servlet.ResultActions bankPost(String path, Object... kv) throws Exception {
+        Map<String, Object> m = new java.util.HashMap<>();
+        for (int i = 0; i < kv.length; i += 2) m.put((String) kv[i], kv[i + 1]);
+        return mvc.perform(post("/api/bank" + path).contentType(MediaType.APPLICATION_JSON).content(body(m)));
+    }
+
+    /** Opens an account with a random phone number, PIN 246810 and some test money. */
+    private String newAccount(String name, int money) throws Exception {
+        String phone = "09" + (100000000 + java.util.concurrent.ThreadLocalRandom.current().nextInt(800000000));
+        bankPost("/accounts", "name", name, "phone", phone, "pin", "246810").andExpect(status().isCreated())
+                .andExpect(jsonPath("$.balance").value(0));
+        bankPost("/account/top-up", "phone", phone, "pin", "246810", "amount", money).andExpect(status().isOk());
+        return phone;
+    }
+
+    private BigDecimal rawBalance(String phone) {
+        return jdbc.queryForObject("select balance from bank_account where phone = ?", BigDecimal.class, phone);
+    }
+
+    @Test
+    void openAccountAndChangePin() throws Exception {
+        String phone = newAccount("Su Su", 5000);
+        // One account per phone number, however it's written.
+        bankPost("/accounts", "name", "Copy", "phone", "+95" + phone.substring(1), "pin", "246810").andExpect(status().isConflict());
+        bankPost("/accounts", "name", "X", "phone", "12345", "pin", "246810").andExpect(status().isBadRequest());
+        bankPost("/accounts", "name", "X", "phone", "09700000001", "pin", "111111").andExpect(status().isBadRequest());
+        bankPost("/accounts", "name", "X", "phone", "09700000001", "pin", "123456").andExpect(status().isBadRequest());
+
+        bankPost("/account/change-pin", "phone", phone, "pin", "999000", "newPin", "135790").andExpect(status().isBadRequest());
+        bankPost("/account/change-pin", "phone", phone, "pin", "246810", "newPin", "246810").andExpect(status().isBadRequest());
+        bankPost("/account/change-pin", "phone", phone, "pin", "246810", "newPin", "000000").andExpect(status().isBadRequest());
+        bankPost("/account/change-pin", "phone", phone, "pin", "246810", "newPin", "135790").andExpect(status().isNoContent());
+        bankPost("/account", "phone", phone, "pin", "246810").andExpect(status().isBadRequest());
+        bankPost("/account", "phone", phone, "pin", "135790").andExpect(status().isOk());
+    }
+
+    @Test
+    void transferMovesMoneyOnce() throws Exception {
+        String a = newAccount("Su Su", 50000);
+        String b = newAccount("Ko Ko", 1);
+        bankPost("/account/recipient", "phone", a, "pin", "246810", "toPhone", b)
+                .andExpect(status().isOk()).andExpect(jsonPath("$.maskedName").value("Ko K***"));
+        bankPost("/account/recipient", "phone", a, "pin", "246810", "toPhone", "09799999999").andExpect(status().isNotFound());
+
+        // The same request sent twice moves the money once.
+        UUID id = UUID.randomUUID();
+        for (int i = 0; i < 2; i++) {
+            bankPost("/account/transfer", "phone", a, "pin", "246810", "toPhone", b, "amount", 20000, "note", "Lunch", "requestId", id)
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.balance").value(30000))
+                    .andExpect(jsonPath("$.transactions[0].type").value("TRANSFER_OUT"));
+        }
+        bankPost("/account", "phone", b, "pin", "246810")
+                .andExpect(jsonPath("$.balance").value(20001))
+                .andExpect(jsonPath("$.transactions[0].type").value("TRANSFER_IN"))
+                .andExpect(jsonPath("$.transactions[0].description").value(org.hamcrest.Matchers.containsString("Lunch")));
+
+        // Refused, and nothing moves: too much, yourself, zero, negative, part of a kyat, wrong PIN.
+        Object[][] bad = {{b, 30001, "246810", 402}, {a, 100, "246810", 400}, {b, 0, "246810", 400},
+                {b, -500, "246810", 400}, {b, 0.5, "246810", 400}, {b, 100, "999000", 400}};
+        for (Object[] x : bad) {
+            bankPost("/account/transfer", "phone", a, "pin", x[2], "toPhone", x[0], "amount", x[1], "requestId", UUID.randomUUID())
+                    .andExpect(status().is((Integer) x[3]));
+        }
+        assertThat(rawBalance(a)).isEqualByComparingTo("30000");
+        assertThat(rawBalance(b)).isEqualByComparingTo("20001");
+    }
+
+    /** A->B and B->A at the same moment: no deadlock, and no money created or lost. */
+    @Test
+    void oppositeTransfersAtTheSameTime() throws Exception {
+        String a = newAccount("Su Su", 100000);
+        String b = newAccount("Ko Ko", 100000);
+        var pool = java.util.concurrent.Executors.newFixedThreadPool(10);
+        var go = new java.util.concurrent.CountDownLatch(1);
+        List<java.util.concurrent.Future<Integer>> results = new java.util.ArrayList<>();
+        for (int i = 0; i < 20; i++) {
+            boolean forward = i % 2 == 0;
+            results.add(pool.submit(() -> {
+                go.await();
+                return bankPost("/account/transfer", "phone", forward ? a : b, "pin", "246810", "toPhone", forward ? b : a,
+                        "amount", forward ? 1000 : 3000, "requestId", UUID.randomUUID()).andReturn().getResponse().getStatus();
+            }));
+        }
+        go.countDown();
+        for (var r : results) assertThat(r.get()).isEqualTo(200);
+        pool.shutdown();
+        assertThat(rawBalance(a)).isEqualByComparingTo("120000");
+        assertThat(rawBalance(b)).isEqualByComparingTo("80000");
+    }
+
+    /** If the booking can't be confirmed, the customer must not be charged. */
+    @Test
+    void paymentIsUndoneWhenBookingCannotBeConfirmed() throws Exception {
+        String token = newCustomerToken();
+        JsonNode b = book(token, showtime(), "C1");
+        String ref = b.get("paymentReference").asText();
+        String phone = newAccount("Su Su", 50000);
+        jdbc.update("update booking set status = 'CANCELLED', payment_status = 'VOIDED' where code = ?", b.get("code").asText());
+        bankPost("/payments/" + ref + "/pay", "phone", phone, "pin", "246810").andExpect(status().isConflict());
+        assertThat(rawBalance(phone)).isEqualByComparingTo("50000");
+        mvc.perform(get("/api/bank/payments/" + ref)).andExpect(jsonPath("$.status").value("PENDING"));
+    }
+
+    @Test
+    void adminSeesPaymentsAndTotals() throws Exception {
+        String customer = newCustomerToken();
+        for (String path : List.of("summary", "payments")) {
+            mvc.perform(get("/api/admin/bank/" + path)).andExpect(status().isUnauthorized());
+            mvc.perform(get("/api/admin/bank/" + path).header(HttpHeaders.AUTHORIZATION, bearer(customer)))
+                    .andExpect(status().isForbidden());
+        }
+        JsonNode b = book(customer, showtime(), "A1");
+        String code = b.get("code").asText();
+        pay(b.get("paymentReference").asText());
+        String admin = adminToken();
+        mvc.perform(get("/api/admin/bank/payments?status=SUCCEEDED&q=" + code.toLowerCase()).header(HttpHeaders.AUTHORIZATION, bearer(admin)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalItems").value(1))
+                .andExpect(jsonPath("$.items[0].bookingCode").value(code))
+                .andExpect(jsonPath("$.items[0].payerName").value("Kyaw Kyaw"));
+        // Payments nobody has paid have no payer, and must still be listed.
+        String unpaid = book(customer, showtime(), "A2").get("code").asText();
+        mvc.perform(get("/api/admin/bank/payments?q=" + unpaid).header(HttpHeaders.AUTHORIZATION, bearer(admin)))
+                .andExpect(jsonPath("$.totalItems").value(1));
+
+        mvc.perform(post("/api/bookings/" + code + "/cancel").header(HttpHeaders.AUTHORIZATION, bearer(admin))).andExpect(status().isOk());
+        mvc.perform(get("/api/admin/bank/payments?status=REFUNDED&q=" + code).header(HttpHeaders.AUTHORIZATION, bearer(admin)))
+                .andExpect(jsonPath("$.items[0].refundedAt").isNotEmpty());
+        JsonNode s = read(mvc.perform(get("/api/admin/bank/summary").header(HttpHeaders.AUTHORIZATION, bearer(admin)))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        assertThat(s.get("balance").decimalValue())
+                .isEqualByComparingTo(s.get("paid").decimalValue().subtract(s.get("refunded").decimalValue()));
+        assertThat(s.get("refundedCount").asInt()).isPositive();
+    }
+
     private String emailOf(String token) throws Exception {
         String res = mvc.perform(get("/api/users/me").header(HttpHeaders.AUTHORIZATION, bearer(token)))
                 .andReturn().getResponse().getContentAsString();

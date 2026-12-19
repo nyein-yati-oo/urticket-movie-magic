@@ -2,6 +2,7 @@ package com.urticket.bank;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.UUID;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -20,7 +21,7 @@ import jakarta.persistence.Table;
 @Table(name = "bank_transaction")
 public class BankTransaction {
 
-    public enum Type { PAYMENT, RECEIVED, REFUND, TOP_UP }
+    public enum Type { PAYMENT, RECEIVED, REFUND, TOP_UP, TRANSFER_OUT, TRANSFER_IN }
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -51,6 +52,10 @@ public class BankTransaction {
     @Column(nullable = false)
     private String description;
 
+    /** Set on outgoing transfers, so the same request can't move money twice. */
+    @Column(name = "request_id")
+    private UUID requestId;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt = Instant.now();
 
@@ -66,6 +71,10 @@ public class BankTransaction {
         this.amount = amount;
         this.balanceAfter = account.getBalance();
         this.description = description;
+    }
+
+    void setRequestId(UUID requestId) {
+        this.requestId = requestId;
     }
 
     public String getReference() { return reference; }

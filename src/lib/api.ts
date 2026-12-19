@@ -154,13 +154,29 @@ export interface BankPayResult {
   payerName: string; accountNo: string; paidAt: string; merchantReference: string;
 }
 export interface BankTransaction {
-  reference: string; type: "PAYMENT" | "RECEIVED" | "REFUND" | "TOP_UP"; amount: number;
+  reference: string; type: "PAYMENT" | "RECEIVED" | "REFUND" | "TOP_UP" | "TRANSFER_OUT" | "TRANSFER_IN"; amount: number;
   balanceAfter: number; description: string; createdAt: string;
 }
 export interface BankAccount {
   accountNo: string; holderName: string; phone: string; balance: number; transactions: BankTransaction[];
 }
-/** Demo accounts created by the backend (all PIN 123456). Pretend money only. */
+/** Who a phone number belongs to; the name is partly hidden ("Kyaw K***"). */
+export interface BankRecipient { phone: string; maskedName: string }
+export interface BankTransferRequest {
+  phone: string; pin: string; toPhone: string; amount: number; note?: string;
+  /** A new UUID per confirmed transfer. Repeating it can't send the money twice. */
+  requestId: string;
+}
+export interface BankSummary {
+  balance: number; paid: number; refunded: number; pending: number;
+  paidCount: number; refundedCount: number; pendingCount: number;
+}
+export interface BankPaymentRow {
+  reference: string; bookingCode: string; description: string; amount: number; status: BankPaymentStatus;
+  payerName: string | null; payerAccountNo: string | null;
+  createdAt: string; paidAt: string | null; refundedAt: string | null;
+}
+/** Demo accounts the backend creates in test mode (all PIN 123456). Pretend money only. */
 export const BANK_DEMO_ACCOUNTS = [
   { phone: "09111111111", name: "Aung Aung", note: "500,000 KS" },
   { phone: "09222222222", name: "Mya Mya", note: "10,000 KS (to test 'not enough money')" },
@@ -265,6 +281,9 @@ export const api = {
   admin: {
     stats: () => get<DashboardStats>("/api/admin/stats"),
     checkIn: (code: string) => post<Booking>("/api/admin/check-in", { code }),
+    bankSummary: () => get<BankSummary>("/api/admin/bank/summary"),
+    bankPayments: (p: { status?: BankPaymentStatus; q?: string; page?: number; size?: number } = {}) =>
+      get<Page<BankPaymentRow>>(`/api/admin/bank/payments${qs(p)}`),
   },
   reviews: {
     list: (movieId: number | string) => get<ReviewList>(`/api/movies/${movieId}/reviews`),
@@ -279,9 +298,18 @@ export const api = {
     pay: (ref: string, phone: string, pin: string) =>
       post<BankPayResult>(`/api/bank/payments/${encodeURIComponent(ref)}/pay`, { phone, pin }),
     cancel: (ref: string) => post<void>(`/api/bank/payments/${encodeURIComponent(ref)}/cancel`),
+    /** testMode: whether demo accounts and free test money are available. */
+    config: () => get<{ testMode: boolean }>("/api/bank/config"),
     account: (phone: string, pin: string) => post<BankAccount>("/api/bank/account", { phone, pin }),
     topUp: (phone: string, pin: string, amount: number) =>
       post<BankAccount>("/api/bank/account/top-up", { phone, pin, amount }),
+    openAccount: (name: string, phone: string, pin: string) =>
+      post<BankAccount>("/api/bank/accounts", { name, phone, pin }),
+    changePin: (phone: string, pin: string, newPin: string) =>
+      post<void>("/api/bank/account/change-pin", { phone, pin, newPin }),
+    recipient: (phone: string, pin: string, toPhone: string) =>
+      post<BankRecipient>("/api/bank/account/recipient", { phone, pin, toPhone }),
+    transfer: (t: BankTransferRequest) => post<BankAccount>("/api/bank/account/transfer", t),
   },
   promos: {
     list: () => get<Promo[]>("/api/admin/promos"),

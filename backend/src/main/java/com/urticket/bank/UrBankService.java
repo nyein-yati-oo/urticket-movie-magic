@@ -4,15 +4,24 @@ import java.math.BigDecimal;
 import java.security.SecureRandom;
 import java.time.Instant;
 import java.util.List;
+import java.util.UUID;
+import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.interceptor.TransactionAspectSupport;
 
 import com.urticket.common.ApiException;
+import com.urticket.config.AppProperties;
+
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
 
 /**
  * UrBank, a pretend bank in TEST MODE. Customers approve payments with phone number + 6-digit PIN.
@@ -23,7 +32,10 @@ public class UrBankService implements PaymentGateway {
 
     static final int MAX_PIN_ATTEMPTS = 3;
     static final int LOCK_MINUTES = 5;
-    static final BigDecimal MAX_TOP_UP = new BigDecimal("1000000");
+    static final BigDecimal MAX_AMOUNT = new BigDecimal("1000000");
+    private static final int MAX_DESCRIPTION = 200;
+    private static final Pattern MYANMAR_MOBILE = Pattern.compile("09\\d{7,9}");
+    private static final Pattern EASY_PIN = Pattern.compile("(\\d)\\1{5}|123456|654321");
 
     private static final String CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
     private final SecureRandom random = new SecureRandom();
@@ -33,15 +45,20 @@ public class UrBankService implements PaymentGateway {
     private final BankTransactionRepository transactions;
     private final PasswordEncoder passwordEncoder;
     private final ApplicationEventPublisher events;
+    private final EntityManager em;
+    private final boolean testMode;
 
     public UrBankService(BankAccountRepository accounts, BankPaymentRepository payments,
                          BankTransactionRepository transactions, PasswordEncoder passwordEncoder,
-                         ApplicationEventPublisher events) {
+                         ApplicationEventPublisher events, EntityManager em,
+                         AppProperties props) {
         this.accounts = accounts;
         this.payments = payments;
         this.transactions = transactions;
         this.passwordEncoder = passwordEncoder;
         this.events = events;
+        this.em = em;
+        this.testMode = props.bank() != null && props.bank().testMode();
     }
 
     // ---- PaymentGateway (called by the booking code) ------------------------------
@@ -52,7 +69,7 @@ public class UrBankService implements PaymentGateway {
         BankAccount merchant = accounts.findFirstByType(BankAccount.Type.MERCHANT)
                 .orElseThrow(() -> new IllegalStateException("UrBank has no merchant account"));
         String reference = "PAY-" + randomCode(16);
-        payments.save(new BankPayment(reference, merchant, merchantReference, description, amount, expiresAt));
+        payments.save(new BankPayment(reference, merchant, merchantReference, clip(description), amount, expiresAt));
         return reference;
     }
 
@@ -142,7 +159,13 @@ public class UrBankService implements PaymentGateway {
                 BankTransaction.Type.RECEIVED, "From " + payer.getHolderName() + ": " + p.getDescription());
         p.markPaid(payer, now);
         // The booking is confirmed in this same transaction (listener in BookingService).
-        events.publishEvent(new PaymentSucceededEvent(p.getReference(), p.getMerchantReference()));
+        try {
+            events.publishEvent(new PaymentSucceededEvent(p.getReference(), p.getMerchantReference()));
+        } catch (ApiException e) {
+            // noRollbackFor is only meant for wrong PINs. Here money has moved, so undo everything.
+            TransactionAspectSupport.currentTransactionStatus().setRollbackOnly();
+            throw e;
+        }
         return new PayResult(p.getReference(), tx.getReference(), p.getAmount(), payer.getBalance(),
                 payer.getHolderName(), payer.getAccountNo(), now, p.getMerchantReference());
     }
@@ -178,21 +201,117 @@ public class UrBankService implements PaymentGateway {
         return summary(a);
     }
 
+    public boolean isTestMode() {
+        return testMode;
+    }
+
     /** TEST MODE only: adds pretend money to an account. */
     @Transactional(noRollbackFor = ApiException.class)
     public AccountView topUp(String phone, String pin, BigDecimal amount) {
-        if (amount == null || amount.signum() <= 0 || amount.compareTo(MAX_TOP_UP) > 0) {
-            throw ApiException.badRequest("Top up between 1 and 1,000,000 KS at a time");
-        }
+        if (!testMode) throw new ApiException(HttpStatus.FORBIDDEN, "Test money is turned off");
+        checkAmount(amount);
         BankAccount a = checkPin(phone, pin, Instant.now());
-        BankAccount locked = accounts.lockById(a.getId()).orElseThrow();
-        locked.credit(amount);
-        transactions.save(new BankTransaction(txRef(), locked, null, BankTransaction.Type.TOP_UP, amount,
+        a.credit(amount);
+        transactions.save(new BankTransaction(txRef(), a, null, BankTransaction.Type.TOP_UP, amount,
                 "Test money top-up"));
-        return summary(locked);
+        return summary(a);
+    }
+
+    /** Opens an empty account. The demo bank can't send an SMS, so the phone number isn't verified. */
+    @Transactional
+    public AccountView openAccount(String name, String phone, String pin) {
+        String normalized = normalizePhone(phone);
+        if (!MYANMAR_MOBILE.matcher(normalized).matches()) {
+            throw ApiException.badRequest("Enter a Myanmar mobile number, like 09123456789");
+        }
+        checkNewPin(pin);
+        if (accounts.existsByPhone(normalized)) throw phoneTaken();
+        String accountNo;
+        do {
+            accountNo = "2%03d-%04d-%04d".formatted(random.nextInt(1000), random.nextInt(10000), random.nextInt(10000));
+        } while (accounts.existsByAccountNo(accountNo));
+        try {
+            return summary(accounts.saveAndFlush(new BankAccount(accountNo, normalized, name.trim(),
+                    passwordEncoder.encode(pin), BankAccount.Type.CUSTOMER)));
+        } catch (DataIntegrityViolationException e) { // someone opened it a moment ago
+            throw phoneTaken();
+        }
+    }
+
+    @Transactional(noRollbackFor = ApiException.class)
+    public void changePin(String phone, String pin, String newPin) {
+        BankAccount a = checkPin(phone, pin, Instant.now());
+        if (newPin.equals(pin)) throw ApiException.badRequest("The new PIN must be different from the old one");
+        checkNewPin(newPin);
+        a.changePin(passwordEncoder.encode(newPin));
+    }
+
+    public record RecipientView(String phone, String maskedName) {
+    }
+
+    /** Lets the sender check who they are about to pay. The name is partly hidden, e.g. "Kyaw K***". */
+    @Transactional(noRollbackFor = ApiException.class)
+    public RecipientView recipient(String phone, String pin, String toPhone) {
+        BankAccount from = checkPin(phone, pin, Instant.now());
+        BankAccount to = findRecipient(from, toPhone);
+        return new RecipientView(to.getPhone(), maskName(to.getHolderName()));
+    }
+
+    /** Sends money to another UrBank customer. Repeating a requestId changes nothing. */
+    @Transactional(noRollbackFor = ApiException.class)
+    public AccountView transfer(String phone, String pin, String toPhone, BigDecimal amount, String note, UUID requestId) {
+        checkAmount(amount);
+        // Lock both accounts in phone order: A->B and B->A at the same moment can't deadlock.
+        Stream.of(normalizePhone(phone), normalizePhone(toPhone)).sorted().forEach(accounts::lockByPhone);
+        BankAccount from = checkPin(phone, pin, Instant.now());
+        BankAccount to = findRecipient(from, toPhone);
+        if (transactions.existsByAccountIdAndRequestId(from.getId(), requestId)) return summary(from);
+        if (from.getBalance().compareTo(amount) < 0) {
+            throw new ApiException(HttpStatus.PAYMENT_REQUIRED, "Not enough money in this account");
+        }
+        String suffix = note == null || note.isBlank() ? "" : ": " + note.trim();
+        moveMoney(from, to, amount, null,
+                BankTransaction.Type.TRANSFER_OUT, "To " + maskName(to.getHolderName()) + " (" + to.getPhone() + ")" + suffix,
+                BankTransaction.Type.TRANSFER_IN, "From " + from.getHolderName() + " (" + from.getPhone() + ")" + suffix)
+                .setRequestId(requestId);
+        return summary(from);
     }
 
     // ---- helpers -----------------------------------------------------------------------
+
+    private static ApiException phoneTaken() {
+        return ApiException.conflict("This phone number already has an UrBank account");
+    }
+
+    private static void checkAmount(BigDecimal amount) {
+        if (amount == null || amount.signum() <= 0 || amount.compareTo(MAX_AMOUNT) > 0
+                || amount.stripTrailingZeros().scale() > 0) {
+            throw ApiException.badRequest("Enter a whole amount between 1 and 1,000,000 KS");
+        }
+    }
+
+    private static void checkNewPin(String pin) {
+        if (EASY_PIN.matcher(pin).matches()) {
+            throw ApiException.badRequest("This PIN is too easy to guess. Choose another one.");
+        }
+    }
+
+    private BankAccount findRecipient(BankAccount from, String toPhone) {
+        BankAccount to = accounts.findByPhoneAndType(normalizePhone(toPhone), BankAccount.Type.CUSTOMER)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "No UrBank account has this phone number"));
+        if (to.getId().equals(from.getId())) throw ApiException.badRequest("You can't send money to yourself");
+        return to;
+    }
+
+    /** "Kyaw Kyaw" -> "Kyaw K***", "Aung" -> "A***" */
+    static String maskName(String name) {
+        int last = name.lastIndexOf(' ') + 1;
+        return name.substring(0, name.offsetByCodePoints(last, 1)) + "***";
+    }
+
+    private static String clip(String text) {
+        return text.length() <= MAX_DESCRIPTION ? text : text.substring(0, MAX_DESCRIPTION - 1) + "…";
+    }
 
     private AccountView summary(BankAccount a) {
         List<TransactionView> list = transactions.findByAccountIdOrderByCreatedAtDescIdDesc(a.getId(), PageRequest.of(0, 50))
@@ -200,16 +319,21 @@ public class UrBankService implements PaymentGateway {
         return new AccountView(a.getAccountNo(), a.getHolderName(), a.getPhone(), a.getBalance(), list);
     }
 
-    /** Phone + PIN check with lockout after 3 wrong tries. Errors never say which part was wrong. */
+    /**
+     * Phone + PIN check with lockout after 3 wrong tries. The account stays locked until the
+     * transaction ends, so simultaneous guesses are counted one by one.
+     */
     private BankAccount checkPin(String phone, String pin, Instant now) {
         String normalized = normalizePhone(phone);
-        BankAccount a = accounts.findByPhone(normalized)
+        BankAccount a = accounts.lockByPhone(normalized)
                 .filter(x -> x.getType() == BankAccount.Type.CUSTOMER)
                 .orElseThrow(() -> ApiException.badRequest("Wrong phone number or PIN"));
         if (a.isLocked(now)) {
             throw new ApiException(HttpStatus.LOCKED, "Too many wrong PINs. This account is locked for a few minutes.");
         }
-        if (pin == null || a.getPinHash() == null || !passwordEncoder.matches(pin, a.getPinHash())) {
+        // Demo accounts left over from testing must not work online: everyone knows their PIN.
+        boolean publicPin = !testMode && BankDemoAccounts.DEMO_PIN.equals(pin);
+        if (pin == null || publicPin || a.getPinHash() == null || !passwordEncoder.matches(pin, a.getPinHash())) {
             int left = a.recordFailedPin(MAX_PIN_ATTEMPTS, now, LOCK_MINUTES);
             throw left == 0
                     ? new ApiException(HttpStatus.LOCKED, "Too many wrong PINs. This account is locked for " + LOCK_MINUTES + " minutes.")
@@ -230,23 +354,26 @@ public class UrBankService implements PaymentGateway {
 
     /**
      * Moves money between two accounts and writes a statement line for each.
-     * Accounts are locked in id order so two transfers can never deadlock each other.
+     * Customers are always locked before the merchant (checkPin already holds the payer), so a
+     * payment and a refund can never deadlock each other. For transfers, transfer() has already
+     * locked both customers.
+     * refresh() re-reads each balance after getting the lock. A plain locking query isn't enough:
+     * Hibernate would keep the old balance of an account it had already loaded.
      */
     private BankTransaction moveMoney(BankAccount from, BankAccount to, BigDecimal amount, BankPayment payment,
                                       BankTransaction.Type fromType, String fromText,
                                       BankTransaction.Type toType, String toText) {
-        boolean fromFirst = from.getId() < to.getId();
-        BankAccount first = accounts.lockById(fromFirst ? from.getId() : to.getId()).orElseThrow();
-        BankAccount second = accounts.lockById(fromFirst ? to.getId() : from.getId()).orElseThrow();
-        BankAccount src = fromFirst ? first : second;
-        BankAccount dst = fromFirst ? second : first;
-        if (src.getBalance().compareTo(amount) < 0) {
+        boolean fromFirst = to.getType() == BankAccount.Type.MERCHANT;
+        em.flush(); // refresh() would otherwise discard unsaved changes such as the PIN counter reset
+        em.refresh(fromFirst ? from : to, LockModeType.PESSIMISTIC_WRITE);
+        em.refresh(fromFirst ? to : from, LockModeType.PESSIMISTIC_WRITE);
+        if (from.getBalance().compareTo(amount) < 0) {
             throw new ApiException(HttpStatus.PAYMENT_REQUIRED, "Not enough money in the account");
         }
-        src.debit(amount);
-        dst.credit(amount);
-        BankTransaction out = transactions.save(new BankTransaction(txRef(), src, payment, fromType, amount.negate(), fromText));
-        transactions.save(new BankTransaction(txRef(), dst, payment, toType, amount, toText));
+        from.debit(amount);
+        to.credit(amount);
+        BankTransaction out = transactions.save(new BankTransaction(txRef(), from, payment, fromType, amount.negate(), clip(fromText)));
+        transactions.save(new BankTransaction(txRef(), to, payment, toType, amount, clip(toText)));
         return out;
     }
 

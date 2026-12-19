@@ -1,0 +1,1 @@
+org.springframework.boot.diagnostics.FailureAnalyzer=com.urticket.config.UnsafeConfigException$Analyzer

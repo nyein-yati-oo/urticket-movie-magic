@@ -25,8 +25,7 @@ public class OpenApiConfig {
                         .description("""
                                 Movie ticket booking API. Prices are in Myanmar Kyat (KS).
 
-                                **To try protected endpoints:** call `POST /api/auth/login`
-                                (admin: `admin@urticket.local` / `Admin@12345`), copy `token`,
+                                **To try protected endpoints:** call `POST /api/auth/login`, copy `token`,
                                 click **Authorize** and paste it."""))
                 .components(new Components().addSecuritySchemes("bearer",
                         new SecurityScheme().type(SecurityScheme.Type.HTTP).scheme("bearer").bearerFormat("JWT")))

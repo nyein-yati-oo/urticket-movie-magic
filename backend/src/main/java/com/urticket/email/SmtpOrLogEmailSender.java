@@ -5,6 +5,8 @@ import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.core.env.Environment;
+import org.springframework.core.env.Profiles;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
@@ -17,7 +19,8 @@ import jakarta.mail.internet.MimeMessage;
 
 /**
  * Sends through SMTP when SPRING_MAIL_HOST is set (Spring Boot then creates a JavaMailSender).
- * Without it, the email is written to the log instead, so everything still works in development.
+ * Without it, the "dev" profile writes the email to the log, so everything still works in development.
+ * Elsewhere only a warning is logged: the text can hold a password-reset link, which is a secret.
  */
 @Component
 public class SmtpOrLogEmailSender implements EmailSender {
@@ -26,15 +29,21 @@ public class SmtpOrLogEmailSender implements EmailSender {
 
     private final ObjectProvider<JavaMailSender> mailSender;
     private final String from;
+    private final boolean dev;
 
-    public SmtpOrLogEmailSender(ObjectProvider<JavaMailSender> mailSender, AppProperties props) {
+    public SmtpOrLogEmailSender(ObjectProvider<JavaMailSender> mailSender, AppProperties props, Environment env) {
         this.mailSender = mailSender;
+        this.dev = env.acceptsProfiles(Profiles.of("dev"));
         this.from = props.mail() == null ? "UrTicket <no-reply@urticket.local>" : props.mail().from();
     }
 
     @Override
     public void send(OutgoingEmail email) {
         JavaMailSender smtp = mailSender.getIfAvailable();
+        if (smtp == null && !dev) {
+            log.warn("Email '{}' was not sent: set SPRING_MAIL_HOST", email.subject());
+            return;
+        }
         if (smtp == null) {
             log.info("""
 
