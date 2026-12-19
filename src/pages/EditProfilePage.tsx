@@ -1,169 +1,124 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { ArrowLeft, Upload, User } from "lucide-react";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { ArrowLeft, User } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/hooks/use-auth";
+import { api, errorMessage } from "@/lib/api";
+import { LoginForm } from "@/components/auth/LoginForm";
 
-export const EditProfilePage = () => {
+export const EditProfilePage = ({ onBack }: { onBack?: () => void } = {}) => {
   const navigate = useNavigate();
   const { toast } = useToast();
-  
-  const [profileData, setProfileData] = useState({
-    name: "John Doe",
-    email: "john.doe@example.com",
-    phone: "+1 (555) 123-4567",
-    dateOfBirth: "1990-05-15",
-    address: "123 Main Street, New York, NY 10001",
-    bio: "Movie enthusiast and frequent theater-goer.",
-    profileImage: ""
-  });
+  const { user, setUser, loading } = useAuth();
 
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-    const { name, value } = e.target;
-    setProfileData(prev => ({
-      ...prev,
-      [name]: value
-    }));
-  };
+  const [form, setForm] = useState({ username: "", phone: "", currentPassword: "", newPassword: "", confirmPassword: "" });
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  useEffect(() => {
+    if (user) setForm((f) => ({ ...f, username: user.username, phone: user.phone ?? "" }));
+  }, [user]);
+
+  if (loading) return <div className="min-h-screen bg-gradient-cinema" />;
+  if (!user) return <LoginForm onClose={() => navigate("/")} />;
+
+  const change = (e: React.ChangeEvent<HTMLInputElement>) =>
+    setForm((f) => ({ ...f, [e.target.name]: e.target.value }));
+
+  const goBack = () => (onBack ? onBack() : navigate("/"));
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    toast({
-      title: "Profile Updated",
-      description: "Your profile information has been successfully updated.",
-    });
-    navigate(-1); // Go back to previous page
+    setError(null);
+    if (form.newPassword && form.newPassword !== form.confirmPassword) {
+      setError("New passwords don't match");
+      return;
+    }
+    setSaving(true);
+    try {
+      const updated = await api.auth.updateMe({
+        username: form.username,
+        phone: form.phone || null,
+        currentPassword: form.newPassword ? form.currentPassword : undefined,
+        newPassword: form.newPassword || undefined,
+      });
+      setUser(updated);
+      setForm((f) => ({ ...f, currentPassword: "", newPassword: "", confirmPassword: "" }));
+      toast({ title: "Profile updated", description: "Your changes were saved." });
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
     <div className="min-h-screen bg-gradient-cinema">
       <div className="container mx-auto px-4 py-8">
-        {/* Header */}
         <div className="flex items-center mb-8">
-          <Button
-            variant="ghost"
-            onClick={() => navigate(-1)}
-            className="mr-4 text-foreground hover:bg-secondary/50"
-          >
+          <Button variant="ghost" onClick={goBack} className="mr-4 text-foreground hover:bg-secondary/50">
             <ArrowLeft className="w-5 h-5 mr-2" />
             Back
           </Button>
           <h1 className="text-3xl font-bold gradient-text">Edit Profile</h1>
         </div>
 
-        {/* Profile Form */}
         <Card className="glass-card max-w-2xl mx-auto">
           <CardHeader>
             <CardTitle className="text-2xl text-center">Update Your Information</CardTitle>
           </CardHeader>
           <CardContent>
             <form onSubmit={handleSubmit} className="space-y-6">
-              {/* Profile Picture Section */}
-              <div className="flex flex-col items-center space-y-4">
+              <div className="flex flex-col items-center">
                 <Avatar className="w-24 h-24">
-                  <AvatarImage src={profileData.profileImage} />
-                  <AvatarFallback>
-                    <User className="w-12 h-12" />
-                  </AvatarFallback>
+                  <AvatarFallback><User className="w-12 h-12" /></AvatarFallback>
                 </Avatar>
-                <Button type="button" variant="outline" className="text-sm">
-                  <Upload className="w-4 h-4 mr-2" />
-                  Change Photo
-                </Button>
               </div>
 
-              {/* Form Fields */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-2">
-                  <Label htmlFor="name">Full Name</Label>
-                  <Input
-                    id="name"
-                    name="name"
-                    value={profileData.name}
-                    onChange={handleInputChange}
-                    className="bg-input border-border text-foreground"
-                  />
+                  <Label htmlFor="username">Name</Label>
+                  <Input id="username" name="username" required maxLength={50} value={form.username} onChange={change} className="bg-input border-border text-foreground" />
                 </div>
-
                 <div className="space-y-2">
-                  <Label htmlFor="email">Email Address</Label>
-                  <Input
-                    id="email"
-                    name="email"
-                    type="email"
-                    value={profileData.email}
-                    onChange={handleInputChange}
-                    className="bg-input border-border text-foreground"
-                  />
+                  <Label htmlFor="email">Email (can't be changed)</Label>
+                  <Input id="email" type="email" value={user.email} readOnly disabled className="bg-input border-border text-foreground" />
                 </div>
-
                 <div className="space-y-2">
                   <Label htmlFor="phone">Phone Number</Label>
-                  <Input
-                    id="phone"
-                    name="phone"
-                    value={profileData.phone}
-                    onChange={handleInputChange}
-                    className="bg-input border-border text-foreground"
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="dateOfBirth">Date of Birth</Label>
-                  <Input
-                    id="dateOfBirth"
-                    name="dateOfBirth"
-                    type="date"
-                    value={profileData.dateOfBirth}
-                    onChange={handleInputChange}
-                    className="bg-input border-border text-foreground"
-                  />
+                  <Input id="phone" name="phone" maxLength={30} value={form.phone} onChange={change} className="bg-input border-border text-foreground" />
                 </div>
               </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="address">Address</Label>
-                <Input
-                  id="address"
-                  name="address"
-                  value={profileData.address}
-                  onChange={handleInputChange}
-                  className="bg-input border-border text-foreground"
-                />
-              </div>
+              <fieldset className="space-y-4 border-t border-border/50 pt-6">
+                <legend className="text-sm font-medium text-muted-foreground">Change password (optional)</legend>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="currentPassword">Current password</Label>
+                    <Input id="currentPassword" name="currentPassword" type="password" autoComplete="current-password" value={form.currentPassword} onChange={change} required={!!form.newPassword} />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="newPassword">New password</Label>
+                    <Input id="newPassword" name="newPassword" type="password" autoComplete="new-password" minLength={8} value={form.newPassword} onChange={change} />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="confirmPassword">Confirm new</Label>
+                    <Input id="confirmPassword" name="confirmPassword" type="password" autoComplete="new-password" value={form.confirmPassword} onChange={change} required={!!form.newPassword} />
+                  </div>
+                </div>
+              </fieldset>
 
-              <div className="space-y-2">
-                <Label htmlFor="bio">Bio</Label>
-                <Textarea
-                  id="bio"
-                  name="bio"
-                  value={profileData.bio}
-                  onChange={handleInputChange}
-                  className="bg-input border-border text-foreground min-h-[100px]"
-                  placeholder="Tell us about yourself..."
-                />
-              </div>
+              {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
 
-              {/* Action Buttons */}
-              <div className="flex justify-end space-x-4 pt-6">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => navigate(-1)}
-                  className="border-border text-foreground hover:bg-secondary/50"
-                >
-                  Cancel
-                </Button>
-                <Button
-                  type="submit"
-                  className="bg-gradient-accent text-background font-medium shadow-glow hover:shadow-lg transition-all duration-300"
-                >
-                  Save Changes
+              <div className="flex justify-end space-x-4 pt-2">
+                <Button type="button" variant="outline" onClick={goBack}>Cancel</Button>
+                <Button type="submit" disabled={saving} className="bg-gradient-accent text-background font-medium shadow-glow">
+                  {saving ? "Saving…" : "Save Changes"}
                 </Button>
               </div>
             </form>

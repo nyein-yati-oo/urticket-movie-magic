@@ -5,6 +5,8 @@ import { Label } from "@/components/ui/label";
 import { Card } from "@/components/ui/card";
 import { EyeIcon, EyeOffIcon } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
+import { useAuth } from "@/hooks/use-auth";
+import { errorMessage } from "@/lib/api";
 
 interface RegisterFormProps {
   onSwitchToLogin: () => void;
@@ -21,8 +23,39 @@ export const RegisterForm = ({ onSwitchToLogin, onSuccess }: RegisterFormProps) 
     confirmPassword: ""
   });
 
+  const [agreed, setAgreed] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const { register } = useAuth();
+
   const handleChange = (field: string, value: string) => {
     setFormData(prev => ({ ...prev, [field]: value }));
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    if (formData.password !== formData.confirmPassword) {
+      setError("Passwords don't match");
+      return;
+    }
+    if (formData.password.length < 8) {
+      setError("Password must be at least 8 characters");
+      return;
+    }
+    if (!agreed) {
+      setError("Please agree to the terms");
+      return;
+    }
+    setSubmitting(true);
+    try {
+      await register(formData.username, formData.email, formData.password);
+      onSuccess?.();
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -41,13 +74,14 @@ export const RegisterForm = ({ onSwitchToLogin, onSuccess }: RegisterFormProps) 
             </div>
 
             {/* Form */}
-            <form className="space-y-6">
+            <form className="space-y-6" onSubmit={handleSubmit}>
               <div className="space-y-2 text-left">
                 <Label htmlFor="username" className="text-sm font-medium text-muted-foreground uppercase tracking-wider">
                   USER NAME <span className="text-destructive">*</span>
                 </Label>
                 <Input
                   id="username"
+                  required
                   type="text"
                   value={formData.username}
                   onChange={(e) => handleChange("username", e.target.value)}
@@ -61,6 +95,7 @@ export const RegisterForm = ({ onSwitchToLogin, onSuccess }: RegisterFormProps) 
                 </Label>
                 <Input
                   id="email"
+                  required
                   type="email"
                   value={formData.email}
                   onChange={(e) => handleChange("email", e.target.value)}
@@ -117,7 +152,7 @@ export const RegisterForm = ({ onSwitchToLogin, onSuccess }: RegisterFormProps) 
               </div>
 
               <div className="flex items-center space-x-2">
-                <Checkbox id="terms" />
+                <Checkbox id="terms" checked={agreed} onCheckedChange={(v) => setAgreed(v === true)} />
                 <label
                   htmlFor="terms"
                   className="text-sm text-muted-foreground leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
@@ -126,18 +161,24 @@ export const RegisterForm = ({ onSwitchToLogin, onSuccess }: RegisterFormProps) 
                 </label>
               </div>
 
-              <Button 
-                type="submit" 
+              {error && (
+                <p role="alert" className="text-sm text-destructive text-left">{error}</p>
+              )}
+
+              <Button
+                type="submit"
+                disabled={submitting}
                 className="w-full bg-gradient-accent hover:shadow-glow transition-all duration-300 font-medium"
               >
-                REGISTER
+                {submitting ? "CREATING ACCOUNT…" : "REGISTER"}
               </Button>
             </form>
 
             {/* Login Link */}
             <p className="text-muted-foreground text-sm">
               Already have an account?{" "}
-              <button 
+              <button
+                type="button"
                 onClick={onSwitchToLogin}
                 className="text-primary hover:text-primary/80 transition-colors underline"
               >

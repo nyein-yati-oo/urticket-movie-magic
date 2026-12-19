@@ -1,0 +1,8 @@
+spring:
+  datasource:
+    url: ${TEST_DB_URL:jdbc:postgresql://localhost:5432/urticket_test}
+    username: ${DB_USERNAME:urticket}
+    password: ${DB_PASSWORD:urticket}
+  flyway:
+    # Tests wipe and rebuild the test database on startup (see TestDatabaseConfig).
+    clean-disabled: false

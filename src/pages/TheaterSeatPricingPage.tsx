@@ -1,112 +1,70 @@
-import { useState } from "react";
-import { useParams, useNavigate } from "react-router-dom";
-import { ArrowLeft } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { useNavigate, useParams } from "react-router-dom";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import { ArrowLeft } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { api, errorMessage, formatKs, type Pricing, type Seat, type SeatTier } from "@/lib/api";
+import { LoadError, Loading } from "@/components/QueryState";
 
-type SeatType = 'premium' | 'regular' | 'economy' | 'basic';
-
-interface SeatPricing {
-  premium: string;
-  regular: string;
-  economy: string;
-  basic: string;
-}
-
-// Mock theater data - in real app this would come from API
-const theaterData = {
-  "1": { name: "CINEMA 01", location: "J Cineplex (Junction City)" },
-  "2": { name: "CINEMA 02", location: "J Cineplex (Junction City)" },
-  "3": { name: "CINEMA 03", location: "J Cineplex (Junction City)" },
-};
+const TIERS: { key: keyof Pricing; tier: SeatTier; label: string; color: string }[] = [
+  // Same colours as the customer seat picker on the booking page.
+  { key: "premium", tier: "PREMIUM", label: "Premium", color: "bg-purple-300" },
+  { key: "regular", tier: "REGULAR", label: "Regular", color: "bg-yellow-300" },
+  { key: "economy", tier: "ECONOMY", label: "Economy", color: "bg-green-300" },
+  { key: "basic", tier: "BASIC", label: "Basic", color: "bg-blue-300" },
+];
+const colorOf = (tier: SeatTier) => TIERS.find((t) => t.tier === tier)!.color;
 
 export const TheaterSeatPricingPage = () => {
   const { theaterId } = useParams();
   const navigate = useNavigate();
   const { toast } = useToast();
-  
-  const theater = theaterId ? theaterData[theaterId as keyof typeof theaterData] : null;
-  
-  const [seatPricing, setSeatPricing] = useState<SeatPricing>({
-    premium: "26000",
-    regular: "12000",
-    economy: "11000",
-    basic: "5000"
+  const queryClient = useQueryClient();
+  const back = () => navigate("/admin?tab=theaters");
+
+  const theaterQuery = useQuery({ queryKey: ["theater", theaterId], queryFn: () => api.theaters.get(theaterId!), enabled: !!theaterId });
+  const seatsQuery = useQuery({ queryKey: ["theater-seats", theaterId], queryFn: () => api.theaters.seats(theaterId!), enabled: !!theaterId });
+  const theater = theaterQuery.data;
+
+  const [pricing, setPricing] = useState<Record<keyof Pricing, string>>({ premium: "", regular: "", economy: "", basic: "" });
+  useEffect(() => {
+    if (theater) setPricing({
+      premium: String(theater.pricing.premium), regular: String(theater.pricing.regular),
+      economy: String(theater.pricing.economy), basic: String(theater.pricing.basic),
+    });
+  }, [theater]);
+
+  const rows = useMemo(() => {
+    const m = new Map<string, Seat[]>();
+    (seatsQuery.data ?? []).forEach((s) => m.set(s.row, [...(m.get(s.row) ?? []), s]));
+    return [...m.entries()];
+  }, [seatsQuery.data]);
+
+  const save = useMutation({
+    mutationFn: () => api.theaters.updatePricing(theaterId!, {
+      premium: Number(pricing.premium), regular: Number(pricing.regular),
+      economy: Number(pricing.economy), basic: Number(pricing.basic),
+    }),
+    onSuccess: (t) => {
+      toast({ title: "Pricing updated", description: `New prices saved for ${t.name}. They apply to new bookings.` });
+      queryClient.invalidateQueries({ queryKey: ["theaters"] });
+      queryClient.invalidateQueries({ queryKey: ["theater", theaterId] });
+      queryClient.invalidateQueries({ queryKey: ["theater-seats", theaterId] });
+      queryClient.invalidateQueries({ queryKey: ["seatmap"] });
+    },
+    onError: (e) => toast({ title: "Couldn't save prices", description: errorMessage(e), variant: "destructive" }),
   });
 
-  // Generate seat layout (14 rows, 12 seats per row)
-  const generateSeatLayout = () => {
-    const rows = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N'];
-    const seatsPerRow = 12;
-    
-    return rows.map(row => {
-      const seats = [];
-      for (let i = 1; i <= seatsPerRow; i++) {
-        let seatType: SeatType;
-        // Define seat types based on position
-        if (row <= 'B') {
-          seatType = 'premium'; // Front premium rows
-        } else if (row <= 'F') {
-          seatType = 'regular'; // Middle regular rows
-        } else if (row <= 'J') {
-          seatType = 'economy'; // Economy rows
-        } else {
-          seatType = 'basic'; // Back basic rows
-        }
-        
-        seats.push({
-          id: `${row}${i}`,
-          row,
-          number: i,
-          type: seatType
-        });
-      }
-      return { row, seats };
-    });
-  };
-
-  const seatLayout = generateSeatLayout();
-
-  const getSeatColor = (seatType: SeatType) => {
-    switch (seatType) {
-      case 'premium': return 'bg-purple-500 hover:bg-purple-600';
-      case 'regular': return 'bg-blue-500 hover:bg-blue-600';
-      case 'economy': return 'bg-yellow-500 hover:bg-yellow-600';
-      case 'basic': return 'bg-green-500 hover:bg-green-600';
-      default: return 'bg-gray-500';
-    }
-  };
-
-  const handlePriceChange = (seatType: SeatType, value: string) => {
-    setSeatPricing(prev => ({
-      ...prev,
-      [seatType]: value
-    }));
-  };
-
-  const handleSave = () => {
-    // In real app, this would update the theater pricing in database
-    toast({
-      title: "Pricing Updated",
-      description: "Seat pricing has been successfully updated for " + theater?.name,
-    });
-  };
-
-  if (!theater) {
+  if (theaterQuery.isLoading) return <div className="min-h-screen bg-background p-6"><Loading /></div>;
+  if (theaterQuery.isError || !theater) {
     return (
-      <div className="min-h-screen bg-background p-6">
-        <div className="text-center">
-          <h1 className="text-2xl font-bold text-foreground">Theater Not Found</h1>
-          <Button 
-            onClick={() => navigate('/admin')} 
-            className="mt-4 bg-gradient-accent hover:shadow-glow"
-          >
-            Back to Admin
-          </Button>
-        </div>
+      <div className="min-h-screen bg-background p-6 text-center">
+        <LoadError error={theaterQuery.error ?? new Error("Theater not found")} />
+        <Button onClick={back} className="mt-4 bg-gradient-accent hover:shadow-glow">Back to Admin</Button>
       </div>
     );
   }
@@ -114,12 +72,10 @@ export const TheaterSeatPricingPage = () => {
   return (
     <div className="min-h-screen bg-background p-6">
       <div className="max-w-6xl mx-auto">
-        {/* Header */}
         <div className="flex items-center mb-6">
-          <ArrowLeft 
-            className="w-6 h-6 text-foreground mr-4 cursor-pointer hover:text-primary" 
-            onClick={() => navigate('/admin')}
-          />
+          <button type="button" aria-label="Back" onClick={back} className="mr-4">
+            <ArrowLeft className="w-6 h-6 text-foreground hover:text-primary" />
+          </button>
           <div>
             <h1 className="text-2xl font-bold text-foreground">{theater.name} - Seat Pricing</h1>
             <p className="text-muted-foreground">{theater.location}</p>
@@ -127,157 +83,78 @@ export const TheaterSeatPricingPage = () => {
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Seat Layout */}
           <div className="lg:col-span-2">
             <Card className="p-6 bg-card/50 border-border/50">
               <h2 className="text-xl font-semibold text-foreground mb-4">Seat Layout</h2>
-              
-              {/* Screen */}
               <div className="mb-6">
-                <div className="w-full h-3 bg-gradient-to-r from-orange-500 to-red-500 rounded-t-full mb-2"></div>
+                <div className="w-full h-3 bg-gradient-to-r from-orange-500 to-red-500 rounded-t-full mb-2" />
                 <div className="text-center text-sm text-muted-foreground">SCREEN</div>
               </div>
-
-              {/* Price Legend */}
               <div className="flex flex-wrap gap-4 mb-6 justify-center">
-                <div className="flex items-center gap-2">
-                  <div className="w-4 h-4 bg-purple-500 rounded"></div>
-                  <span className="text-sm">Premium - {seatPricing.premium}KS</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <div className="w-4 h-4 bg-blue-500 rounded"></div>
-                  <span className="text-sm">Regular - {seatPricing.regular}KS</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <div className="w-4 h-4 bg-yellow-500 rounded"></div>
-                  <span className="text-sm">Economy - {seatPricing.economy}KS</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <div className="w-4 h-4 bg-green-500 rounded"></div>
-                  <span className="text-sm">Basic - {seatPricing.basic}KS</span>
-                </div>
-              </div>
-
-              {/* Seats */}
-              <div className="space-y-2">
-                {seatLayout.map(({ row, seats }) => (
-                  <div key={row} className="flex items-center justify-center gap-1">
-                    <div className="w-6 text-center text-sm font-medium text-foreground">{row}</div>
-                    <div className="flex gap-1">
-                      {seats.map(seat => (
-                        <div
-                          key={seat.id}
-                          className={`w-6 h-6 rounded cursor-pointer transition-colors ${getSeatColor(seat.type)}`}
-                          title={`${seat.id} - ${seat.type} (${seatPricing[seat.type]}KS)`}
-                        />
-                      ))}
-                    </div>
+                {TIERS.map((t) => (
+                  <div key={t.key} className="flex items-center gap-2">
+                    <div className={`w-4 h-4 ${t.color} rounded`} />
+                    <span className="text-sm">{t.label} - {formatKs(Number(pricing[t.key]))}</span>
                   </div>
                 ))}
               </div>
+              {seatsQuery.isLoading ? <Loading /> : (
+                <div className="space-y-2 overflow-x-auto">
+                  {rows.map(([row, seats]) => (
+                    <div key={row} className="flex items-center justify-center gap-1 min-w-max mx-auto">
+                      <div className="w-6 text-center text-sm font-medium text-foreground">{row}</div>
+                      <div className="flex gap-1">
+                        {seats.map((s) => (
+                          <div key={s.label} className={`w-6 h-6 rounded ${colorOf(s.tier)}`} title={`${s.label} · ${s.tier.toLowerCase()}`} />
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+              <p className="text-xs text-muted-foreground mt-4 text-center">
+                To change which rows belong to which tier, edit the theater in the Theaters list.
+              </p>
             </Card>
           </div>
 
-          {/* Pricing Controls */}
           <div className="space-y-6">
             <Card className="p-6 bg-card/50 border-border/50">
               <h2 className="text-xl font-semibold text-foreground mb-4">Update Pricing</h2>
-              
-              <div className="space-y-4">
-                <div>
-                  <label className="text-sm font-medium text-foreground mb-2 block">
-                    Premium Seats
-                  </label>
-                  <div className="flex items-center gap-2">
-                    <div className="w-4 h-4 bg-purple-500 rounded"></div>
-                    <Input
-                      type="number"
-                      value={seatPricing.premium}
-                      onChange={(e) => handlePriceChange('premium', e.target.value)}
-                      className="flex-1"
-                    />
-                    <span className="text-sm text-muted-foreground">KS</span>
+              <form onSubmit={(e) => { e.preventDefault(); save.mutate(); }} className="space-y-4">
+                {TIERS.map((t) => (
+                  <div key={t.key}>
+                    <label htmlFor={`price-${t.key}`} className="text-sm font-medium text-foreground mb-2 block">{t.label} Seats</label>
+                    <div className="flex items-center gap-2">
+                      <div className={`w-4 h-4 ${t.color} rounded`} />
+                      <Input
+                        id={`price-${t.key}`}
+                        type="number"
+                        min={0}
+                        step={500}
+                        required
+                        value={pricing[t.key]}
+                        onChange={(e) => setPricing((p) => ({ ...p, [t.key]: e.target.value }))}
+                        className="flex-1"
+                      />
+                      <span className="text-sm text-muted-foreground">KS</span>
+                    </div>
                   </div>
-                </div>
-
-                <div>
-                  <label className="text-sm font-medium text-foreground mb-2 block">
-                    Regular Seats
-                  </label>
-                  <div className="flex items-center gap-2">
-                    <div className="w-4 h-4 bg-blue-500 rounded"></div>
-                    <Input
-                      type="number"
-                      value={seatPricing.regular}
-                      onChange={(e) => handlePriceChange('regular', e.target.value)}
-                      className="flex-1"
-                    />
-                    <span className="text-sm text-muted-foreground">KS</span>
-                  </div>
-                </div>
-
-                <div>
-                  <label className="text-sm font-medium text-foreground mb-2 block">
-                    Economy Seats
-                  </label>
-                  <div className="flex items-center gap-2">
-                    <div className="w-4 h-4 bg-yellow-500 rounded"></div>
-                    <Input
-                      type="number"
-                      value={seatPricing.economy}
-                      onChange={(e) => handlePriceChange('economy', e.target.value)}
-                      className="flex-1"
-                    />
-                    <span className="text-sm text-muted-foreground">KS</span>
-                  </div>
-                </div>
-
-                <div>
-                  <label className="text-sm font-medium text-foreground mb-2 block">
-                    Basic Seats
-                  </label>
-                  <div className="flex items-center gap-2">
-                    <div className="w-4 h-4 bg-green-500 rounded"></div>
-                    <Input
-                      type="number"
-                      value={seatPricing.basic}
-                      onChange={(e) => handlePriceChange('basic', e.target.value)}
-                      className="flex-1"
-                    />
-                    <span className="text-sm text-muted-foreground">KS</span>
-                  </div>
-                </div>
-              </div>
-
-              <Button 
-                onClick={handleSave}
-                className="w-full mt-6 bg-gradient-accent hover:shadow-glow"
-              >
-                Save Pricing Changes
-              </Button>
+                ))}
+                <Button type="submit" disabled={save.isPending} className="w-full mt-2 bg-gradient-accent hover:shadow-glow">
+                  {save.isPending ? "Saving…" : "Save Pricing Changes"}
+                </Button>
+              </form>
             </Card>
 
-            {/* Theater Info */}
             <Card className="p-6 bg-card/50 border-border/50">
               <h3 className="text-lg font-semibold text-foreground mb-3">Theater Info</h3>
-              <div className="space-y-2 text-sm">
-                <div>
-                  <span className="text-muted-foreground">Name:</span>
-                  <span className="ml-2 text-foreground">{theater.name}</span>
-                </div>
-                <div>
-                  <span className="text-muted-foreground">Location:</span>
-                  <span className="ml-2 text-foreground">{theater.location}</span>
-                </div>
-                <div>
-                  <span className="text-muted-foreground">Layout:</span>
-                  <span className="ml-2 text-foreground">14x12 (168 seats)</span>
-                </div>
-                <div>
-                  <span className="text-muted-foreground">Status:</span>
-                  <Badge variant="default" className="ml-2">Active</Badge>
-                </div>
-              </div>
+              <dl className="space-y-2 text-sm">
+                <div><dt className="inline text-muted-foreground">Name:</dt><dd className="inline ml-2 text-foreground">{theater.name}</dd></div>
+                <div><dt className="inline text-muted-foreground">Location:</dt><dd className="inline ml-2 text-foreground">{theater.location}</dd></div>
+                <div><dt className="inline text-muted-foreground">Layout:</dt><dd className="inline ml-2 text-foreground">{theater.rowCount}×{theater.seatsPerRow} ({theater.capacity} seats)</dd></div>
+                <div><dt className="inline text-muted-foreground">Status:</dt><dd className="inline ml-2"><Badge variant="default">{theater.status}</Badge></dd></div>
+              </dl>
             </Card>
           </div>
         </div>

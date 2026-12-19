@@ -1,4 +1,5 @@
 import { cn } from "@/lib/utils";
+import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
 import { 
   LayoutDashboard, 
@@ -7,7 +8,9 @@ import {
   Newspaper,
   Calendar,
   User,
-  Building
+  Building,
+  ScanLine,
+  Tag
 } from "lucide-react";
 
 interface SidebarProps {
@@ -22,11 +25,14 @@ const menuItems = [
   { id: "showtimes", label: "Showtimes", icon: Calendar },
   { id: "theaters", label: "Theaters", icon: Building },
   { id: "bookings", label: "Bookings", icon: Newspaper },
+  { id: "checkin", label: "Check-in", icon: ScanLine },
+  { id: "promos", label: "Promo codes", icon: Tag },
 ];
 
 export const Sidebar = ({ currentPage, onPageChange }: SidebarProps) => {
+  const { user } = useAuth();
   return (
-    <div className="w-64 h-screen bg-secondary/30 glass-card border-r border-border/50">
+    <div className="w-64 min-h-screen shrink-0 bg-secondary/30 glass-card border-r border-border/50">
       {/* Logo */}
       <div className="p-6 border-b border-border/50">
         <div className="flex items-center space-x-3">
@@ -46,7 +52,7 @@ export const Sidebar = ({ currentPage, onPageChange }: SidebarProps) => {
             <User className="w-5 h-5 text-background" />
           </div>
           <div>
-            <p className="font-medium text-foreground">Admin</p>
+            <p className="font-medium text-foreground">{user?.username ?? "Admin"}</p>
             <p className="text-sm text-muted-foreground">Administrator</p>
           </div>
         </div>

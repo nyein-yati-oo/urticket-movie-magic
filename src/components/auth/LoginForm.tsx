@@ -4,6 +4,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card } from "@/components/ui/card";
 import { EyeIcon, EyeOffIcon } from "lucide-react";
+import { useAuth } from "@/hooks/use-auth";
+import { errorMessage } from "@/lib/api";
 
 interface LoginFormProps {
   onSwitchToRegister?: () => void;
@@ -14,8 +16,25 @@ interface LoginFormProps {
 
 export const LoginForm = ({ onSwitchToRegister, onForgotPassword, onLogin, onClose }: LoginFormProps) => {
   const [showPassword, setShowPassword] = useState(false);
-  const [email, setEmail] = useState("administrator@gmail.com");
-  const [password, setPassword] = useState("••••••••");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const { login } = useAuth();
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setSubmitting(true);
+    try {
+      await login(email, password);
+      onLogin?.();
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
   return (
     <div className="min-h-screen relative overflow-hidden floating-elements">
@@ -41,7 +60,7 @@ export const LoginForm = ({ onSwitchToRegister, onForgotPassword, onLogin, onClo
             </div>
 
             {/* Form */}
-            <form className="space-y-6" onSubmit={(e) => { e.preventDefault(); onLogin?.(); }}>
+            <form className="space-y-6" onSubmit={handleSubmit}>
               <div className="space-y-2 text-left">
                 <Label htmlFor="email" className="text-sm font-medium text-muted-foreground uppercase tracking-wider">
                   EMAIL <span className="text-destructive">*</span>
@@ -49,6 +68,8 @@ export const LoginForm = ({ onSwitchToRegister, onForgotPassword, onLogin, onClo
                 <Input
                   id="email"
                   type="email"
+                  required
+                  autoComplete="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   className="bg-secondary/50 border-border/50 text-foreground placeholder:text-muted-foreground"
@@ -63,6 +84,8 @@ export const LoginForm = ({ onSwitchToRegister, onForgotPassword, onLogin, onClo
                   <Input
                     id="password"
                     type={showPassword ? "text" : "password"}
+                    required
+                    autoComplete="current-password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     className="bg-secondary/50 border-border/50 text-foreground placeholder:text-muted-foreground pr-10"
@@ -84,7 +107,8 @@ export const LoginForm = ({ onSwitchToRegister, onForgotPassword, onLogin, onClo
                   <input type="checkbox" className="w-4 h-4 rounded border-border bg-secondary" defaultChecked />
                   <span className="text-muted-foreground">Remember Password</span>
                 </label>
-                <button 
+                <button
+                  type="button"
                   onClick={onForgotPassword}
                   className="text-primary hover:text-primary/80 transition-colors"
                 >
@@ -92,11 +116,16 @@ export const LoginForm = ({ onSwitchToRegister, onForgotPassword, onLogin, onClo
                 </button>
               </div>
 
-              <Button 
-                type="submit" 
+              {error && (
+                <p role="alert" className="text-sm text-destructive text-left">{error}</p>
+              )}
+
+              <Button
+                type="submit"
+                disabled={submitting}
                 className="w-full bg-gradient-accent hover:shadow-glow transition-all duration-300 font-medium"
               >
-                SIGN IN
+                {submitting ? "SIGNING IN…" : "SIGN IN"}
               </Button>
             </form>
 
@@ -110,6 +139,12 @@ export const LoginForm = ({ onSwitchToRegister, onForgotPassword, onLogin, onClo
                 Sign up now
               </button>
             </p>
+
+            {onClose && (
+              <button type="button" onClick={onClose} className="text-muted-foreground text-sm hover:text-foreground">
+                ← Back
+              </button>
+            )}
 
             {/* Divider */}
             <div className="flex items-center space-x-4 my-6">

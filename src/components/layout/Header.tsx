@@ -1,38 +1,43 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
-import { 
-  Search, 
-  User, 
-  Menu, 
-  Bell,
-  Film
+import {
+  Search,
+  User,
+  Menu,
+  LogOut,
+  Shield,
+  Ticket,
+  Landmark,
 } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { useAuth } from "@/hooks/use-auth";
 
 interface HeaderProps {
   currentPage: string;
   onPageChange: (page: string, movieId?: string) => void;
   onAuthClick: () => void;
-  isAuthenticated?: boolean;
+  onSearch?: (query: string) => void;
 }
 
-export const Header = ({ currentPage, onPageChange, onAuthClick, isAuthenticated }: HeaderProps) => {
+export const Header = ({ currentPage, onPageChange, onAuthClick, onSearch }: HeaderProps) => {
+  const { user, isAuthenticated, isAdmin, logout } = useAuth();
   const [searchQuery, setSearchQuery] = useState("");
-  const [notifications] = useState([
-    { id: 1, message: "New movie 'Dune 2' now available!", read: false },
-    { id: 2, message: "Your booking for 'The Batman' confirmed", read: true },
-    { id: 3, message: "Special discount on food combos!", read: false }
-  ]);
-
-  const unreadCount = notifications.filter(n => !n.read).length;
 
   const navItems = [
     { id: "home", label: "HOME" },
     { id: "discover", label: "DISCOVER" },
+    { id: "coming-soon", label: "COMING SOON" },
     { id: "profile", label: "PROFILE", requiresAuth: true },
     { id: "food", label: "FOOD", requiresAuth: true },
-    ...(isAuthenticated ? [{ id: "admin", label: "ADMIN" }] : [])
+    ...(isAdmin ? [{ id: "admin", label: "ADMIN" }] : [])
   ];
 
   return (
@@ -74,6 +79,7 @@ export const Header = ({ currentPage, onPageChange, onAuthClick, isAuthenticated
               placeholder="Search movies..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
+              onKeyDown={(e) => { if (e.key === "Enter") onSearch?.(searchQuery); }}
               className="pl-10 bg-secondary/50 border-border/50"
             />
           </div>
@@ -81,23 +87,44 @@ export const Header = ({ currentPage, onPageChange, onAuthClick, isAuthenticated
 
         {/* User Actions */}
         <div className="flex items-center space-x-4">
-          <Button variant="ghost" size="icon" className="relative">
-            <Bell className="w-5 h-5" />
-            {unreadCount > 0 && (
-              <Badge className="absolute -top-1 -right-1 w-5 h-5 text-xs bg-primary text-primary-foreground rounded-full flex items-center justify-center">
-                {unreadCount}
-              </Badge>
-            )}
-          </Button>
-          
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={onAuthClick}
-            className="w-8 h-8 rounded-full bg-gradient-accent"
-          >
-            <User className="w-4 h-4 text-background" />
-          </Button>
+          {isAuthenticated ? (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="icon" aria-label="Account menu" className="w-8 h-8 rounded-full bg-gradient-accent">
+                  <User className="w-4 h-4 text-background" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-56">
+                <DropdownMenuLabel>
+                  <p className="font-medium">{user?.username}</p>
+                  <p className="text-xs text-muted-foreground font-normal">{user?.email}</p>
+                </DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={() => onPageChange("profile")}>
+                  <Ticket className="w-4 h-4 mr-2" /> My bookings
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => onPageChange("edit-profile")}>
+                  <User className="w-4 h-4 mr-2" /> Edit profile
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => window.open("/bank", "_blank", "noopener")}>
+                  <Landmark className="w-4 h-4 mr-2" /> UrBank (test bank)
+                </DropdownMenuItem>
+                {isAdmin && (
+                  <DropdownMenuItem onClick={() => onPageChange("admin")}>
+                    <Shield className="w-4 h-4 mr-2" /> Admin dashboard
+                  </DropdownMenuItem>
+                )}
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={() => { logout(); onPageChange("home"); }}>
+                  <LogOut className="w-4 h-4 mr-2" /> Log out
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          ) : (
+            <Button onClick={onAuthClick} className="bg-gradient-accent text-background hover:opacity-90">
+              SIGN IN
+            </Button>
+          )}
 
           {/* Mobile Menu */}
           <Button variant="ghost" size="icon" className="md:hidden">

@@ -1,271 +1,153 @@
 import { useState } from "react";
+import { useMutation, useQuery, useQueryClient, keepPreviousData } from "@tanstack/react-query";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { Search, Edit, Trash2, Filter, Eye } from "lucide-react";
+import { Search, XCircle } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
+import { api, errorMessage, formatDate, formatKs, formatTime, type Booking } from "@/lib/api";
+import { Empty, LoadError, Loading } from "@/components/QueryState";
+import { ConfirmButton } from "@/components/admin/ConfirmButton";
 
-const bookings = [
-  {
-    id: 1,
-    bookingId: "BK001",
-    customerName: "John Doe",
-    email: "john.doe@email.com",
-    movie: "Spider-Man: No Way Home",
-    theater: "Theater 1",
-    date: "2024-01-15",
-    time: "14:30",
-    seats: "A1, A2",
-    totalAmount: 25.98,
-    status: "Confirmed",
-    paymentStatus: "Paid"
-  },
-  {
-    id: 2,
-    bookingId: "BK002",
-    customerName: "Jane Smith",
-    email: "jane.smith@email.com",
-    movie: "The Batman",
-    theater: "Theater 2",
-    date: "2024-01-15",
-    time: "17:00",
-    seats: "B5, B6, B7",
-    totalAmount: 44.97,
-    status: "Confirmed",
-    paymentStatus: "Paid"
-  },
-  {
-    id: 3,
-    bookingId: "BK003",
-    customerName: "Mike Johnson",
-    email: "mike.j@email.com",
-    movie: "Top Gun: Maverick",
-    theater: "Theater 3",
-    date: "2024-01-15",
-    time: "19:30",
-    seats: "C10",
-    totalAmount: 15.99,
-    status: "Cancelled",
-    paymentStatus: "Paid"
-  },
-  {
-    id: 4,
-    bookingId: "BK004",
-    customerName: "Sarah Wilson",
-    email: "sarah.w@email.com",
-    movie: "Doctor Strange 2",
-    theater: "Theater 1",
-    date: "2024-01-16",
-    time: "16:00",
-    seats: "D3, D4",
-    totalAmount: 27.98,
-    status: "Confirmed",
-    paymentStatus: "Paid"
-  }
-];
-
-const StatusBadge = ({ status }: { status: string }) => {
-  const variants = {
-    "Confirmed": "bg-green-500/20 text-green-400 border-green-500/30",
-    "Cancelled": "bg-red-500/20 text-red-400 border-red-500/30"
-  };
-  
-  return (
-    <Badge className={`${variants[status as keyof typeof variants]} border`}>
-      {status}
-    </Badge>
-  );
+const statusStyle: Record<Booking["status"], string> = {
+  PENDING_PAYMENT: "bg-yellow-500/20 text-yellow-400 border-yellow-500/30",
+  CONFIRMED: "bg-green-500/20 text-green-400 border-green-500/30",
+  CANCELLED: "bg-red-500/20 text-red-400 border-red-500/30",
+  EXPIRED: "bg-gray-500/20 text-gray-400 border-gray-500/30",
 };
-
-const PaymentStatusBadge = ({ status }: { status: string }) => {
-  return (
-    <Badge className="bg-green-500/20 text-green-400 border-green-500/30 border">
-      {status}
-    </Badge>
-  );
+const paymentStyle: Record<Booking["paymentStatus"], string> = {
+  PAID: "bg-green-500/20 text-green-400 border-green-500/30",
+  PENDING: "bg-yellow-500/20 text-yellow-400 border-yellow-500/30",
+  REFUNDED: "bg-blue-500/20 text-blue-400 border-blue-500/30",
+  VOIDED: "bg-gray-500/20 text-gray-400 border-gray-500/30",
 };
+const title = (s: string) => s === "PENDING_PAYMENT" ? "Awaiting payment" : s.charAt(0) + s.slice(1).toLowerCase();
+
+const PAGE_SIZE = 20;
 
 export const BookingsTable = () => {
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
   const [searchTerm, setSearchTerm] = useState("");
-  const [currentPage, setCurrentPage] = useState(1);
-  const [statusFilter, setStatusFilter] = useState("all");
-  const [showFilterOptions, setShowFilterOptions] = useState(false);
-  const itemsPerPage = 12;
+  const [statusFilter, setStatusFilter] = useState<"" | Booking["status"]>("");
+  const [page, setPage] = useState(0);
 
-  const filteredBookings = bookings.filter(booking => {
-    const matchesSearch = booking.customerName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      booking.bookingId.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      booking.movie.toLowerCase().includes(searchTerm.toLowerCase());
-    
-    const matchesStatus = statusFilter === "all" || booking.status === statusFilter;
-    
-    return matchesSearch && matchesStatus;
+  const query = useQuery({
+    queryKey: ["bookings", "admin", statusFilter, page],
+    queryFn: () => api.bookings.all({ status: statusFilter || undefined, page, size: PAGE_SIZE }),
+    placeholderData: keepPreviousData,
   });
 
-  const totalPages = Math.ceil(filteredBookings.length / itemsPerPage);
+  const cancel = useMutation({
+    mutationFn: (code: string) => api.bookings.cancel(code),
+    onSuccess: (b) => {
+      toast({ title: "Booking cancelled", description: `${b.code} was cancelled and its seats released.` });
+      queryClient.invalidateQueries({ queryKey: ["bookings"] });
+      queryClient.invalidateQueries({ queryKey: ["admin"] });
+    },
+    onError: (e) => toast({ title: "Couldn't cancel", description: errorMessage(e), variant: "destructive" }),
+  });
+
+  const data = query.data;
+  // Search filters the current page (customer, email, code or movie).
+  const rows = (data?.items ?? []).filter((b) =>
+    `${b.code} ${b.customerName} ${b.customerEmail} ${b.movieTitle}`.toLowerCase().includes(searchTerm.toLowerCase()));
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-foreground">Bookings</h1>
-      </div>
+      <h1 className="text-2xl font-bold text-foreground">Bookings</h1>
 
-      {/* Search and Filter */}
       <Card className="glass-card p-4">
-        <div className="flex items-center justify-between space-x-4">
+        <div className="flex items-center gap-4 flex-wrap">
           <div className="relative flex-1 max-w-md">
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
             <Input
-              placeholder="Search Bookings..."
+              aria-label="Search bookings"
+              placeholder="Search by code, customer or movie..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="pl-10 bg-secondary/50 border-border/50"
             />
           </div>
-          <div className="relative">
-            <Button 
-              variant="outline" 
-              size="icon" 
-              className="border-border/50"
-              onClick={() => setShowFilterOptions(!showFilterOptions)}
-            >
-              <Filter className="w-4 h-4" />
-            </Button>
-            {showFilterOptions && (
-              <div className="absolute right-0 top-12 bg-card border border-border rounded-lg shadow-lg p-4 min-w-48 z-10">
-                <h3 className="font-medium mb-3">Filter Options</h3>
-                <div className="space-y-2">
-                  <h4 className="text-sm font-medium text-muted-foreground">By Status</h4>
-                  <div className="space-y-1">
-                    <button
-                      onClick={() => setStatusFilter("all")}
-                      className={`w-full text-left px-2 py-1 rounded text-sm ${statusFilter === "all" ? "bg-primary text-primary-foreground" : "hover:bg-muted"}`}
-                    >
-                      All
-                    </button>
-                    <button
-                      onClick={() => setStatusFilter("Confirmed")}
-                      className={`w-full text-left px-2 py-1 rounded text-sm ${statusFilter === "Confirmed" ? "bg-primary text-primary-foreground" : "hover:bg-muted"}`}
-                    >
-                      Confirmed
-                    </button>
-                    <button
-                      onClick={() => setStatusFilter("Cancelled")}
-                      className={`w-full text-left px-2 py-1 rounded text-sm ${statusFilter === "Cancelled" ? "bg-primary text-primary-foreground" : "hover:bg-muted"}`}
-                    >
-                      Cancelled
-                    </button>
-                  </div>
-                </div>
-                <Button 
-                  variant="outline" 
-                  size="sm" 
-                  className="w-full mt-3"
-                  onClick={() => {
-                    setStatusFilter("all");
-                    setShowFilterOptions(false);
-                  }}
-                >
-                  Clear All
-                </Button>
-              </div>
-            )}
-          </div>
+          <select
+            aria-label="Filter by status"
+            value={statusFilter}
+            onChange={(e) => { setStatusFilter(e.target.value as "" | Booking["status"]); setPage(0); }}
+            className="h-10 rounded-md border border-border/50 bg-secondary/50 px-3 text-sm text-foreground"
+          >
+            <option value="">All bookings</option>
+            <option value="PENDING_PAYMENT">Awaiting payment</option>
+            <option value="CONFIRMED">Confirmed</option>
+            <option value="CANCELLED">Cancelled</option>
+            <option value="EXPIRED">Expired (not paid)</option>
+          </select>
         </div>
       </Card>
 
-      {/* Bookings Table */}
       <Card className="glass-card">
-        <div className="overflow-x-auto">
-          <table className="w-full">
-            <thead>
-              <tr className="border-b border-border/50">
-                <th className="text-left p-4 text-muted-foreground font-medium">
-                  <input type="checkbox" className="w-4 h-4 rounded border-border bg-secondary" />
-                </th>
-                <th className="text-left p-4 text-muted-foreground font-medium">Booking ID ↕</th>
-                <th className="text-left p-4 text-muted-foreground font-medium">Customer</th>
-                <th className="text-left p-4 text-muted-foreground font-medium">Movie</th>
-                <th className="text-left p-4 text-muted-foreground font-medium">Date & Time</th>
-                <th className="text-left p-4 text-muted-foreground font-medium">Seats</th>
-                <th className="text-left p-4 text-muted-foreground font-medium">Amount</th>
-                <th className="text-left p-4 text-muted-foreground font-medium">Status</th>
-                <th className="text-left p-4 text-muted-foreground font-medium">Payment</th>
-                <th className="text-left p-4 text-muted-foreground font-medium">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filteredBookings.map((booking) => (
-                <tr key={booking.id} className="border-b border-border/30 hover:bg-secondary/30 transition-colors">
-                  <td className="p-4">
-                    <input type="checkbox" className="w-4 h-4 rounded border-border bg-secondary" />
-                  </td>
-                  <td className="p-4 font-medium text-foreground">{booking.bookingId}</td>
-                  <td className="p-4">
-                    <div>
-                      <div className="font-medium text-foreground">{booking.customerName}</div>
-                      <div className="text-sm text-muted-foreground">{booking.email}</div>
-                    </div>
-                  </td>
-                  <td className="p-4 text-muted-foreground">{booking.movie}</td>
-                  <td className="p-4">
-                    <div className="text-muted-foreground">
-                      <div>{booking.date}</div>
-                      <div className="text-sm">{booking.time}</div>
-                    </div>
-                  </td>
-                  <td className="p-4 text-muted-foreground">{booking.seats}</td>
-                  <td className="p-4 text-foreground font-medium">${booking.totalAmount}</td>
-                  <td className="p-4">
-                    <StatusBadge status={booking.status} />
-                  </td>
-                  <td className="p-4">
-                    <PaymentStatusBadge status={booking.paymentStatus} />
-                  </td>
-                  <td className="p-4">
-                    <div className="flex items-center space-x-2">
-                      <Button variant="ghost" size="icon" className="text-muted-foreground hover:text-foreground">
-                        <Eye className="w-4 h-4" />
-                      </Button>
-                      <Button variant="ghost" size="icon" className="text-muted-foreground hover:text-foreground">
-                        <Edit className="w-4 h-4" />
-                      </Button>
-                      <Button variant="ghost" size="icon" className="text-muted-foreground hover:text-destructive">
-                        <Trash2 className="w-4 h-4" />
-                      </Button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        {query.isLoading ? <Loading /> :
+          query.isError ? <LoadError error={query.error} onRetry={() => query.refetch()} /> :
+          rows.length === 0 ? <Empty text="No bookings found." /> : (
+            <div className="overflow-x-auto">
+              <table className="w-full">
+                <thead>
+                  <tr className="border-b border-border/50">
+                    {["Booking ID", "Customer", "Movie", "Theater", "Date & Time", "Seats", "Total", "Status", "Payment", ""].map((h) => (
+                      <th key={h} className="text-left p-4 text-muted-foreground font-medium whitespace-nowrap">{h}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((b) => (
+                    <tr key={b.id} className="border-b border-border/30 hover:bg-secondary/30 transition-colors">
+                      <td className="p-4 font-mono text-sm text-foreground">{b.code}</td>
+                      <td className="p-4">
+                        <div className="text-foreground">{b.customerName}</div>
+                        <div className="text-xs text-muted-foreground">{b.customerEmail}</div>
+                      </td>
+                      <td className="p-4 text-foreground">{b.movieTitle}</td>
+                      <td className="p-4 text-muted-foreground">{b.theaterName}</td>
+                      <td className="p-4 text-muted-foreground whitespace-nowrap">{formatDate(b.startsAt)}<br />{formatTime(b.startsAt)}</td>
+                      <td className="p-4 text-muted-foreground">{b.seats.map((s) => s.label).join(", ")}</td>
+                      <td className="p-4 text-foreground font-medium whitespace-nowrap">
+                        {formatKs(b.total)}
+                        {b.discountTotal > 0 && <div className="text-xs text-green-500">−{formatKs(b.discountTotal)}{b.promoCode ? ` ${b.promoCode}` : ""}{b.loyaltyRewardUsed ? " free seat" : ""}</div>}
+                      </td>
+                      <td className="p-4">
+                        <Badge className={`${statusStyle[b.status]} border`}>{title(b.status)}</Badge>
+                        {b.checkedInAt && <Badge className="ml-1 bg-blue-500/20 text-blue-400 border border-blue-500/30">Checked in</Badge>}
+                      </td>
+                      <td className="p-4"><Badge className={`${paymentStyle[b.paymentStatus]} border`}>{title(b.paymentStatus)}</Badge></td>
+                      <td className="p-4">
+                        {(b.status === "CONFIRMED" || b.status === "PENDING_PAYMENT") && !b.checkedInAt && (
+                          <ConfirmButton
+                            title={`Cancel booking ${b.code}?`}
+                            description={`${b.customerName}'s seats ${b.seats.map((s) => s.label).join(", ")} will be released${b.paymentStatus === "PAID" ? ` and ${formatKs(b.total)} refunded to their UrBank account` : " (not paid yet)"}. The customer isn't notified automatically.`}
+                            confirmLabel="Cancel booking"
+                            onConfirm={() => cancel.mutate(b.code)}
+                            trigger={
+                              <Button variant="ghost" size="icon" aria-label={`Cancel booking ${b.code}`} className="text-muted-foreground hover:text-destructive">
+                                <XCircle className="w-4 h-4" />
+                              </Button>
+                            }
+                          />
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
 
-        {/* Pagination */}
         <div className="flex items-center justify-between p-4 border-t border-border/50">
           <div className="text-sm text-muted-foreground">
-            Rows per page: {itemsPerPage} | 1-{filteredBookings.length} of {bookings.length}
+            {data ? `Page ${data.page + 1} of ${Math.max(1, data.totalPages)} · ${data.totalItems} bookings` : ""}
           </div>
           <div className="flex items-center space-x-2">
-            <Button
-              variant="ghost"
-              size="icon"
-              disabled={currentPage === 1}
-              onClick={() => setCurrentPage(currentPage - 1)}
-              className="text-muted-foreground"
-            >
-              ←
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              disabled={currentPage === totalPages}
-              onClick={() => setCurrentPage(currentPage + 1)}
-              className="text-muted-foreground"
-            >
-              →
-            </Button>
+            <Button variant="ghost" size="icon" aria-label="Previous page" disabled={page === 0} onClick={() => setPage(page - 1)}>←</Button>
+            <Button variant="ghost" size="icon" aria-label="Next page" disabled={!data || page >= data.totalPages - 1} onClick={() => setPage(page + 1)}>→</Button>
           </div>
         </div>
       </Card>

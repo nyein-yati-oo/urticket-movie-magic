@@ -12,64 +12,77 @@ import { ProfilePage } from "@/pages/ProfilePage";
 import { FoodComboPage } from "@/pages/FoodComboPage";
 import { ComingSoonPage } from "@/pages/ComingSoonPage";
 import { EditProfilePage } from "@/pages/EditProfilePage";
+import { useAuth } from "@/hooks/use-auth";
+
+const PAGES_NEEDING_LOGIN = ["booking", "food", "profile", "edit-profile", "admin"];
 
 const Index = () => {
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [currentPage, setCurrentPage] = useState("home");
+  const { isAuthenticated, isAdmin, loading } = useAuth();
+  // ?page=profile lets other pages (e.g. the ticket page) open a section directly.
+  const [currentPage, setCurrentPage] = useState(() => new URLSearchParams(window.location.search).get("page") ?? "home");
   const [authMode, setAuthMode] = useState<"login" | "register" | "forgot">("login");
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [selectedMovieId, setSelectedMovieId] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState("");
 
-  // Handle page changes that require authentication
   const handlePageChange = (page: string, movieId?: string) => {
-    if ((page === "booking" || page === "food") && !isAuthenticated) {
-      setShowAuthModal(true);
-      setCurrentPage(page);
-      if (movieId) setSelectedMovieId(movieId);
-      return;
-    }
-    setCurrentPage(page);
     if (movieId) setSelectedMovieId(movieId);
+    setCurrentPage(page);
+    if (PAGES_NEEDING_LOGIN.includes(page) && !isAuthenticated) {
+      setAuthMode("login");
+      setShowAuthModal(true);
+    }
   };
 
-  // Handle successful authentication
-  const handleAuthSuccess = () => {
-    setIsAuthenticated(true);
-    setShowAuthModal(false);
+  const handleSearch = (q: string) => {
+    setSearchQuery(q);
+    if (q.trim()) setCurrentPage("discover");
   };
 
-  // Show auth modal if needed
+  if (loading) {
+    return <div className="min-h-screen bg-gradient-cinema flex items-center justify-center text-muted-foreground">Loading…</div>;
+  }
+
   if (showAuthModal && !isAuthenticated) {
+    const close = () => {
+      setShowAuthModal(false);
+      if (PAGES_NEEDING_LOGIN.includes(currentPage)) setCurrentPage("home");
+    };
     if (authMode === "register") {
-      return <RegisterForm onSwitchToLogin={() => setAuthMode("login")} onSuccess={handleAuthSuccess} />;
+      return <RegisterForm onSwitchToLogin={() => setAuthMode("login")} onSuccess={() => setShowAuthModal(false)} />;
     }
     if (authMode === "forgot") {
       return <ForgotPasswordForm onBack={() => setAuthMode("login")} />;
     }
     return (
-      <LoginForm 
-        onSwitchToRegister={() => setAuthMode("register")} 
-        onForgotPassword={() => setAuthMode("forgot")} 
-        onLogin={handleAuthSuccess}
-        onClose={() => setShowAuthModal(false)}
+      <LoginForm
+        onSwitchToRegister={() => setAuthMode("register")}
+        onForgotPassword={() => setAuthMode("forgot")}
+        onLogin={() => setShowAuthModal(false)}
+        onClose={close}
       />
     );
   }
 
+  // A page that needs login was open when the user logged out.
+  const page = PAGES_NEEDING_LOGIN.includes(currentPage) && !isAuthenticated ? "home"
+    : currentPage === "admin" && !isAdmin ? "home"
+    : currentPage;
+
   const renderPage = () => {
-    switch (currentPage) {
+    switch (page) {
       case "discover":
-        return <DiscoverPage onPageChange={handlePageChange} isAuthenticated={isAuthenticated} />;
+        return <DiscoverPage onPageChange={handlePageChange} isAuthenticated={isAuthenticated} searchQuery={searchQuery} />;
       case "coming-soon":
         return <ComingSoonPage onPageChange={handlePageChange} isAuthenticated={isAuthenticated} />;
       case "booking":
-        return <BookingPage movieId={selectedMovieId} />;
+        return <BookingPage movieId={selectedMovieId} onPageChange={handlePageChange} />;
       case "details":
         return <MovieDetailsPage movieId={selectedMovieId} onPageChange={handlePageChange} />;
       case "profile":
-        return <ProfilePage />;
+        return <ProfilePage onPageChange={handlePageChange} />;
       case "edit-profile":
-        return <EditProfilePage />;
+        return <EditProfilePage onBack={() => handlePageChange("profile")} />;
       case "food":
         return <FoodComboPage />;
       case "admin":
@@ -79,13 +92,16 @@ const Index = () => {
     }
   };
 
+  // The admin dashboard has its own full-screen layout.
+  if (page === "admin") return renderPage();
+
   return (
     <div className="min-h-screen bg-gradient-cinema">
-      <Header 
-        currentPage={currentPage}
+      <Header
+        currentPage={page}
         onPageChange={handlePageChange}
-        onAuthClick={() => setIsAuthenticated(false)}
-        isAuthenticated={isAuthenticated}
+        onAuthClick={() => { setAuthMode("login"); setShowAuthModal(true); }}
+        onSearch={handleSearch}
       />
       {renderPage()}
     </div>
